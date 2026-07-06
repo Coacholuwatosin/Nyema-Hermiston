@@ -83,6 +83,7 @@
     }
     .loginInput::placeholder { color: rgba(255,255,255,0.22); letter-spacing: 0.04em; }
     .loginInput:focus { border-color: rgba(255,255,255,0.32); }
+    .loginInputUser { text-align: left; letter-spacing: 0; }
 
     .loginBtn {
       width: 100%;
@@ -375,6 +376,15 @@
     .ql-editor    { min-height: 280px; max-height: 520px; overflow-y: auto; padding: 1.25rem 1.5rem !important; line-height: 1.8 !important; color: var(--text) !important; }
     .ql-editor.ql-blank::before { color: #94a3b8 !important; font-style: normal !important; }
 
+    /* Date row above action bar */
+    .editorDateRow {
+      display: flex; align-items: center; gap: 0.875rem; flex-wrap: wrap;
+      padding: 0.75rem 0 0.25rem;
+    }
+    .editorDateRow label { margin-bottom: 0; white-space: nowrap; }
+    .editorDateRow input { max-width: 200px; margin-bottom: 0; }
+    .editorDateRow .fieldHint { font-size: 0.72rem; color: var(--muted); }
+
     /* Editor action bar */
     .editorActions {
       display: flex; align-items: center; justify-content: space-between;
@@ -647,11 +657,12 @@
         <div class="ipSpinner"></div>
       </div>
 
-      <!-- Password form -->
+      <!-- Login form -->
       <div class="ipPanel" id="loginPanel">
-        <input type="password" class="loginInput" id="loginInput" placeholder="Enter your password" autocomplete="current-password">
+        <input type="text" class="loginInput loginInputUser" id="loginUsername" placeholder="Username" autocomplete="username">
+        <input type="password" class="loginInput" id="loginInput" placeholder="Password" autocomplete="current-password">
         <button class="loginBtn" id="loginBtn"><i class="ri-lock-unlock-line"></i> Access Admin</button>
-        <p class="loginError" id="loginError">Incorrect password — please try again.</p>
+        <p class="loginError" id="loginError">Incorrect username or password.</p>
       </div>
 
       <!-- Request access -->
@@ -688,13 +699,16 @@
       <div class="adminBarBrand">
         <div class="adminBarMonogram">NH</div>
         <div>
-          <div class="adminBarName">Nyema Hermiston</div>
-          <div class="adminBarTag">Blog Admin</div>
+          <div class="adminBarName" id="adminBarUserName">Blog Admin</div>
+          <div class="adminBarTag">Nyema Hermiston</div>
         </div>
       </div>
       <div class="adminBarRight">
         <button class="adminBarBtn" id="btnViewSite" onclick="window.open('blog.html','_blank')">
           <i class="ri-external-link-line"></i> View Blog
+        </button>
+        <button class="adminBarBtn" id="btnManageUsers" style="display:none">
+          <i class="ri-team-line"></i> Users
         </button>
         <button class="adminBarBtn" id="btnAccessList">
           <i class="ri-shield-check-line"></i> Access List
@@ -806,11 +820,6 @@
 
           <div class="fieldGroup cols2">
             <div class="field">
-              <label class="fieldLabel" for="postDate">Publication Date</label>
-              <input type="date" class="fieldInput" id="postDate">
-              <span class="fieldHint" id="postDateHint"></span>
-            </div>
-            <div class="field">
               <label class="fieldLabel" for="postCategory">Category</label>
               <select class="fieldSelect" id="postCategory">
                 <option value="">Select a category</option>
@@ -878,6 +887,13 @@
           </button>
         </div>
 
+        <!-- Date row — near the buttons so Nyema sees it before publishing -->
+        <div class="editorDateRow">
+          <label class="fieldLabel" for="postDate">Publication Date</label>
+          <input type="date" class="fieldInput" id="postDate">
+          <span class="fieldHint" id="postDateHint"></span>
+        </div>
+
         <!-- Action Bar -->
         <div class="editorActions">
           <div class="editorActionsLeft">
@@ -913,6 +929,22 @@
         <button class="btnDialogCancel" id="accessListClose" style="padding:0.5rem 1rem">Close</button>
       </div>
       <div id="accessListBody">
+        <div style="text-align:center;padding:2rem;color:var(--muted)">Loading…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Users Modal -->
+  <div class="dialogOverlay" id="usersOverlay">
+    <div class="dialog" style="max-width:560px;width:calc(100% - 2rem)">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem">
+        <div>
+          <div class="dialogTitle" style="margin-bottom:0.15rem"><i class="ri-team-line" style="color:var(--primary)"></i> Manage Users</div>
+          <div style="font-size:0.8rem;color:var(--muted)">Add or remove admin and editor accounts</div>
+        </div>
+        <button class="btnDialogCancel" id="usersModalClose" style="padding:0.5rem 1rem">Close</button>
+      </div>
+      <div id="usersModalBody">
         <div style="text-align:center;padding:2rem;color:var(--muted)">Loading…</div>
       </div>
     </div>
@@ -995,22 +1027,32 @@
     let historySnapshots   = [];
 
     // ── Login / IP access ─────────────────────────────────────────────
-    const loginScreen = document.getElementById('loginScreen');
-    const adminShell  = document.getElementById('adminShell');
-    const loginInput  = document.getElementById('loginInput');
-    const loginError  = document.getElementById('loginError');
-    let   pollTimer   = null;
+    const loginScreen  = document.getElementById('loginScreen');
+    const adminShell   = document.getElementById('adminShell');
+    const loginInput   = document.getElementById('loginInput');
+    const loginError   = document.getElementById('loginError');
+    let   pollTimer    = null;
+    let   currentUsername = '';
 
     function showPanel(id) {
       ['ipCheckPanel','loginPanel','requestPanel','pendingPanel','deniedPanel']
         .forEach(p => document.getElementById(p).style.display = p === id ? 'block' : 'none');
     }
 
-    function grantAccess() {
+    function grantAccess(role, name, username) {
+      role     = role     || 'editor';
+      name     = name     || 'Admin';
+      username = username || '';
+      currentUsername = username;
+      document.getElementById('adminBarUserName').textContent = name;
       loginScreen.style.display = 'none';
       adminShell.classList.add('visible');
+      // Role-based UI
+      const isAdmin = role === 'admin';
+      document.getElementById('btnAccessList').style.display   = isAdmin ? '' : 'none';
+      document.getElementById('btnManageUsers').style.display  = isAdmin ? '' : 'none';
       loadPosts();
-      // Ping every 10 minutes to keep session alive while Nyema is writing
+      // Ping every 10 minutes to keep session alive while writing
       setInterval(async () => {
         try {
           const r = await fetch('auth.php?action=check');
@@ -1027,27 +1069,33 @@
         try {
           const r = await fetch('auth.php?action=check_ip&device_token=' + DEVICE_TOKEN);
           const d = await r.json();
-          if (d.status === 'allowed') { clearInterval(pollTimer); showPanel('loginPanel'); loginInput.focus(); }
+          if (d.status === 'allowed') { clearInterval(pollTimer); showPanel('loginPanel'); document.getElementById('loginUsername').focus(); }
           else if (d.status === 'denied') { clearInterval(pollTimer); showPanel('deniedPanel'); }
         } catch {}
       }, 5000);
     }
 
     async function doLogin() {
+      const un = document.getElementById('loginUsername').value.trim();
       const pw = loginInput.value;
-      if (!pw) return;
+      if (!un || !pw) {
+        loginError.textContent = 'Please enter your username and password.';
+        loginError.style.display = 'block';
+        return;
+      }
       loginError.style.display = 'none';
       const fd = new FormData();
-      fd.append('action', 'login');
-      fd.append('password', pw);
+      fd.append('action',       'login');
+      fd.append('username',     un);
+      fd.append('password',     pw);
       fd.append('device_token', DEVICE_TOKEN);
       try {
         const res  = await fetch('auth.php', { method: 'POST', body: fd });
         const data = await res.json();
         if (data.status === 'success') {
-          grantAccess();
+          grantAccess(data.role, data.name, data.username);
         } else {
-          loginError.textContent = data.message || 'Incorrect password.';
+          loginError.textContent = data.message || 'Incorrect username or password.';
           loginError.style.display = 'block';
           loginInput.value = '';
           loginInput.focus();
@@ -1063,11 +1111,11 @@
       try {
         const sr   = await fetch('auth.php?action=check');
         const sd   = await sr.json();
-        if (sd.status === 'ok') { grantAccess(); return; }
+        if (sd.status === 'ok') { grantAccess(sd.role, sd.name, sd.username); return; }
 
         const ir   = await fetch('auth.php?action=check_ip&device_token=' + DEVICE_TOKEN);
         const id_  = await ir.json();
-        if      (id_.status === 'allowed')  { showPanel('loginPanel'); loginInput.focus(); }
+        if      (id_.status === 'allowed')  { showPanel('loginPanel'); document.getElementById('loginUsername').focus(); }
         else if (id_.status === 'pending')  { showPanel('pendingPanel'); startPolling(); }
         else if (id_.status === 'denied')   { showPanel('deniedPanel'); }
         else                                { showPanel('requestPanel'); }
@@ -1102,6 +1150,7 @@
 
     document.getElementById('loginBtn').addEventListener('click', doLogin);
     loginInput.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+    document.getElementById('loginUsername').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
     document.getElementById('logoutBtn').addEventListener('click', async () => {
       await fetch('auth.php?action=logout');
       location.reload();
@@ -1143,7 +1192,7 @@
       html += '</div>';
 
       html += '<div class="ipListSection">';
-      html += '<div class="ipListHeading">Session Access (24 hrs)</div>';
+      html += '<div class="ipListHeading">Session Access (7 days)</div>';
       if (temp.length === 0) {
         html += '<div class="ipListEmpty">No active session approvals.</div>';
       } else {
@@ -1180,6 +1229,115 @@
     document.getElementById('btnAccessList').addEventListener('click', openAccessList);
     document.getElementById('accessListClose').addEventListener('click', () => {
       document.getElementById('accessListOverlay').classList.remove('show');
+    });
+
+    // ── Users Management ──────────────────────────────────────────────
+    async function openUsersModal() {
+      document.getElementById('usersOverlay').classList.add('show');
+      loadUsersList();
+    }
+
+    async function loadUsersList() {
+      document.getElementById('usersModalBody').innerHTML = '<div style="text-align:center;padding:2rem;color:var(--muted)">Loading…</div>';
+      try {
+        const res  = await fetch('auth.php?action=list_users');
+        if (res.status === 401) { handleSessionExpiry(); return; }
+        const data = await res.json();
+        renderUsersList(data.users || []);
+      } catch {
+        document.getElementById('usersModalBody').innerHTML = '<div style="color:#ef4444;padding:1rem">Could not load users.</div>';
+      }
+    }
+
+    function renderUsersList(users) {
+      let html = '<div style="margin-bottom:1.25rem">';
+      users.forEach(u => {
+        const isYou = u.username === currentUsername;
+        html += `<div style="display:flex;align-items:center;justify-content:space-between;padding:0.75rem 0;border-bottom:1px solid var(--border)">
+          <div>
+            <div style="font-weight:600;font-size:0.9rem">${escHtml(u.name)}</div>
+            <div style="font-size:0.75rem;color:var(--muted)">@${escHtml(u.username)} · ${u.role === 'admin' ? 'Admin' : 'Editor'}${!u.active ? ' · <span style="color:#ef4444">Suspended</span>' : ''}</div>
+          </div>
+          <div style="display:flex;gap:0.5rem;align-items:center">
+            ${isYou
+              ? '<span style="font-size:0.75rem;color:var(--muted);padding:0 0.5rem">(you)</span>'
+              : `<button onclick="toggleUser('${escHtml(u.username)}')" style="font-size:0.75rem;padding:0.35rem 0.75rem;border-radius:6px;border:1px solid var(--border);background:var(--surface);cursor:pointer;font-family:inherit;color:var(--text)">${u.active ? 'Suspend' : 'Activate'}</button>
+                 <button onclick="removeUser('${escHtml(u.username)}')" style="font-size:0.75rem;padding:0.35rem 0.75rem;border-radius:6px;border:1px solid #ef4444;background:transparent;cursor:pointer;font-family:inherit;color:#ef4444">Remove</button>`
+            }
+          </div>
+        </div>`;
+      });
+      html += '</div>';
+      html += `<div style="background:var(--bg);border-radius:var(--radius);padding:1.125rem">
+        <div style="font-size:0.7rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:0.875rem">Add New User</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.625rem;margin-bottom:0.625rem">
+          <input class="fieldInput" id="newUserName"  placeholder="Full name"  style="font-size:0.875rem;padding:0.6rem 0.875rem">
+          <input class="fieldInput" id="newUsername"  placeholder="Username (e.g. anjelica)" style="font-size:0.875rem;padding:0.6rem 0.875rem">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.625rem;margin-bottom:0.875rem">
+          <input class="fieldInput" type="password" id="newUserPw" placeholder="Password" style="font-size:0.875rem;padding:0.6rem 0.875rem">
+          <select class="fieldSelect" id="newUserRole" style="font-size:0.875rem;padding:0.6rem 0.875rem">
+            <option value="editor">Editor</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+        <button onclick="addUser()" style="background:var(--primary);color:#fff;border:none;border-radius:8px;padding:0.6rem 1.25rem;font-size:0.875rem;font-weight:600;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:0.4rem">
+          <i class="ri-user-add-line"></i> Add User
+        </button>
+      </div>`;
+      document.getElementById('usersModalBody').innerHTML = html;
+    }
+
+    async function addUser() {
+      const name     = (document.getElementById('newUserName').value  || '').trim();
+      const username = (document.getElementById('newUsername').value   || '').trim();
+      const password =  document.getElementById('newUserPw').value     || '';
+      const role     =  document.getElementById('newUserRole').value   || 'editor';
+      if (!name || !username || !password) { showToast('Name, username and password are required.', 'error'); return; }
+      try {
+        const res  = await fetch('auth.php?action=add_user', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, username, password, role })
+        });
+        if (res.status === 401) { handleSessionExpiry(); return; }
+        const data = await res.json();
+        if (data.status === 'success') { showToast('User added.', 'success'); loadUsersList(); }
+        else showToast(data.message || 'Could not add user.', 'error');
+      } catch { showToast('Connection error.', 'error'); }
+    }
+
+    async function removeUser(username) {
+      if (!confirm('Remove @' + username + '? They will no longer be able to log in.')) return;
+      try {
+        const res  = await fetch('auth.php?action=remove_user', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username })
+        });
+        if (res.status === 401) { handleSessionExpiry(); return; }
+        const data = await res.json();
+        if (data.status === 'success') { showToast('User removed.', 'success'); loadUsersList(); }
+        else showToast(data.message || 'Could not remove user.', 'error');
+      } catch { showToast('Connection error.', 'error'); }
+    }
+
+    async function toggleUser(username) {
+      try {
+        const res  = await fetch('auth.php?action=toggle_user', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username })
+        });
+        if (res.status === 401) { handleSessionExpiry(); return; }
+        const data = await res.json();
+        if (data.status === 'success') {
+          showToast(data.active ? 'User activated.' : 'User suspended.', 'success');
+          loadUsersList();
+        } else showToast(data.message || 'Could not update user.', 'error');
+      } catch { showToast('Connection error.', 'error'); }
+    }
+
+    document.getElementById('btnManageUsers').addEventListener('click', openUsersModal);
+    document.getElementById('usersModalClose').addEventListener('click', () => {
+      document.getElementById('usersOverlay').classList.remove('show');
     });
 
     // ── Quill ─────────────────────────────────────────────────────────
