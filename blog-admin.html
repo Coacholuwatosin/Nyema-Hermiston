@@ -767,6 +767,24 @@
       <!-- ══════ VIEW: EDITOR ══════ -->
       <div class="view" id="viewEditor">
 
+        <!-- Draft recovery banner — shown when unsaved work is found -->
+        <div id="draftRecoveryBanner" style="display:none;background:#fffbeb;border:1.5px solid #f59e0b;border-radius:12px;padding:1rem 1.25rem;margin-bottom:1rem;display:none;align-items:center;gap:1rem;flex-wrap:wrap">
+          <i class="ri-alarm-warning-line" style="font-size:1.4rem;color:#d97706;flex-shrink:0"></i>
+          <div style="flex:1;min-width:200px">
+            <strong style="color:#92400e;font-size:0.9rem">Unsaved draft found</strong>
+            <span id="draftRecoveryAge" style="color:#b45309;font-size:0.82rem;margin-left:0.4rem"></span>
+            <div style="color:#78350f;font-size:0.78rem;margin-top:2px">You have writing that was never saved. Would you like to recover it?</div>
+          </div>
+          <div style="display:flex;gap:0.5rem;flex-shrink:0">
+            <button id="btnRestoreDraft" onclick="restoreDraft()" style="background:#d97706;color:#fff;border:none;border-radius:8px;padding:0.45rem 1rem;font-size:0.82rem;font-weight:600;cursor:pointer;font-family:inherit">
+              <i class="ri-history-line"></i> Restore Draft
+            </button>
+            <button onclick="discardDraft()" style="background:transparent;color:#92400e;border:1px solid #d97706;border-radius:8px;padding:0.45rem 1rem;font-size:0.82rem;font-weight:600;cursor:pointer;font-family:inherit">
+              Discard
+            </button>
+          </div>
+        </div>
+
         <div class="editorHeader">
           <button class="btnBack" id="btnBack"><i class="ri-arrow-left-line"></i> Posts</button>
           <div class="editorHeadingWrap">
@@ -1736,15 +1754,19 @@
         try {
           const s = JSON.parse(saved);
           const mins = Math.round((Date.now() - s.savedAt) / 60000);
-          const label = mins < 1 ? 'just now' : mins + ' minute' + (mins > 1 ? 's' : '') + ' ago';
-          document.getElementById('autoSaveStatus').textContent = 'Unsaved draft found (' + label + ')';
-          document.getElementById('btnRestoreDraft').style.display = 'inline-flex';
+          const hrs  = Math.floor(mins / 60);
+          const label = mins < 1 ? 'just now'
+            : hrs >= 1 ? hrs + ' hour' + (hrs > 1 ? 's' : '') + ' ago'
+            : mins + ' minute' + (mins > 1 ? 's' : '') + ' ago';
+          document.getElementById('draftRecoveryAge').textContent = '— saved ' + label;
+          document.getElementById('draftRecoveryBanner').style.display = 'flex';
+          document.getElementById('autoSaveStatus').textContent = 'Unsaved draft found';
         } catch {}
       }
       setInterval(autoSaveSnapshot, 30000);
     }
 
-    document.getElementById('btnRestoreDraft').addEventListener('click', () => {
+    function restoreDraft() {
       const saved = localStorage.getItem(AUTOSAVE_KEY);
       if (!saved) return;
       try {
@@ -1760,11 +1782,16 @@
           document.getElementById('postImage').value = s.imageUrl;
           showImagePreview(s.imageUrl);
         }
-        document.getElementById('btnRestoreDraft').style.display = 'none';
+        document.getElementById('draftRecoveryBanner').style.display = 'none';
         document.getElementById('autoSaveStatus').textContent = 'Draft restored.';
-        showView('viewEditor');
+        showToast('Draft restored — review and publish when ready.', 'success');
       } catch { showToast('Could not restore draft.', 'error'); }
-    });
+    }
+
+    function discardDraft() {
+      clearAutoSave();
+      document.getElementById('draftRecoveryBanner').style.display = 'none';
+    }
 
     // ── Image Upload ──────────────────────────────────────────────────
     const imgUploadArea     = document.getElementById('imgUploadArea');

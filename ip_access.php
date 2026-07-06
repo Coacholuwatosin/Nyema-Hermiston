@@ -52,16 +52,16 @@ if ($action === 'forever') {
 } elseif ($action === 'once') {
     $tmpFile   = __DIR__ . '/private/temp_access.json';
     $tmpAccess = file_exists($tmpFile) ? json_decode(file_get_contents($tmpFile), true) : [];
-    $tmpAccess[$ip] = time() + 86400;
+    $tmpAccess[$ip] = time() + 604800;
     file_put_contents($tmpFile, json_encode($tmpAccess), LOCK_EX);
     if ($deviceToken) {
         $deviceTokens = file_exists($dtFile) ? json_decode(file_get_contents($dtFile), true) : [];
-        $deviceTokens[$deviceToken] = ['expires' => time() + 86400];
+        $deviceTokens[$deviceToken] = ['expires' => time() + 604800];
         file_put_contents($dtFile, json_encode($deviceTokens), LOCK_EX);
     }
     $tokens[$token]['status'] = 'approved_once';
     $title = 'Session Access Approved';
-    $body  = "IP <strong>{$ip}</strong> has been granted access for the next 24 hours.";
+    $body  = "IP <strong>{$ip}</strong> has been granted access for the next 7 days.";
     $color = '#2d9c6e';
 
 } else {
