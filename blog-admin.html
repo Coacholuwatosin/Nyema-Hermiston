@@ -9,7 +9,7 @@
   <link href="https://cdn.quilljs.com/1.3.7/quill.snow.css" rel="stylesheet">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/remixicon@4.5.0/fonts/remixicon.css" rel="stylesheet">
 
   <style>
@@ -641,6 +641,319 @@
       .editorActionsRight { flex-direction: column; }
       .btnDraft, .btnPublish { justify-content: center; }
     }
+
+    /* ── Related books, Google settings, automatic saving, unsaved writing ── */
+    .bookPicker { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.5rem; margin-bottom: 1.5rem; }
+    .bookOption {
+      display: flex; align-items: center; gap: 0.6rem; padding: 0.7rem 0.9rem;
+      border: 1.5px solid var(--border); border-radius: 10px; background: #fff;
+      font-size: 0.85rem; line-height: 1.35; cursor: pointer; transition: border-color 0.15s, background 0.15s;
+    }
+    .bookOption input { width: 16px; height: 16px; flex-shrink: 0; accent-color: var(--primary); cursor: pointer; }
+    .bookOption:has(input:checked) { border-color: var(--primary); background: rgba(88,98,163,0.06); }
+    .fieldHintLine { font-size: 0.78rem; color: var(--muted); margin: -0.35rem 0 0.9rem; }
+    .seoCounter { font-size: 0.72rem; color: var(--muted); text-align: right; margin: 0.3rem 0 0.9rem; }
+    .seoCounter.warn { color: #b45309; }
+
+    .autoSaveBar { display: flex; align-items: center; justify-content: flex-end; min-height: 1.6rem; padding: 0 0.25rem 0.5rem; font-size: 0.8rem; color: var(--muted); }
+    .autoSaveBar.saved { color: #15803d; }
+    .autoSaveBar.saved::before { content: '\2713'; margin-right: 0.35rem; font-weight: 700; }
+    .autoSaveBar.problem { color: #b45309; }
+
+    .unsavedList { display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 1.25rem; }
+    .unsavedList[hidden], .draftNotice[hidden] { display: none; }
+    .draftNotice {
+      display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+      background: #fffbeb; border: 1.5px solid #f59e0b; border-radius: 12px; padding: 0.9rem 1.15rem; margin-bottom: 1rem;
+    }
+    .unsavedList .draftNotice { margin-bottom: 0; }
+    .draftNoticeIcon { font-size: 1.35rem; color: #d97706; flex-shrink: 0; }
+    .draftNoticeText { flex: 1; min-width: 220px; font-size: 0.8rem; color: #78350f; }
+    .draftNoticeText strong { font-size: 0.9rem; color: #92400e; }
+    .draftNoticeText span { color: #b45309; font-size: 0.8rem; }
+    .draftNoticeActions { display: flex; gap: 0.5rem; flex-shrink: 0; flex-wrap: wrap; }
+    .draftNoticeBtn, .draftNoticeBtnGhost {
+      border-radius: 8px; padding: 0.5rem 1rem; font-size: 0.82rem; font-weight: 600; cursor: pointer; font-family: inherit;
+    }
+    .draftNoticeBtn { background: #d97706; color: #fff; border: none; }
+    .draftNoticeBtn:hover { background: #b45309; }
+    .draftNoticeBtnGhost { background: transparent; color: #92400e; border: 1px solid #d97706; }
+
+    /* ══ ADMIN LAYOUT — December 2026 ═════════════════════════════════
+       Quiet, paper-like workspace in the website's blue and gold.
+       One white sheet per section, hairline dividers, serif figures. */
+    :root {
+      --ink:      #23284f;
+      --inkSoft:  #5b6180;
+      --rule:     #e6e7ef;
+      --paper:    #f6f6f9;
+      --wash:     #f9f9fc;
+      --blueTint: #eef0f8;
+    }
+    body { background: var(--paper); color: var(--ink); }
+
+    .adminShell.visible { display: grid; grid-template-columns: 232px minmax(0, 1fr); align-items: start; }
+
+    /* Sidebar */
+    .adminBar {
+      position: sticky; top: 0; height: 100vh;
+      flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 2.25rem;
+      padding: 2rem 1.1rem 1.5rem;
+      background: var(--primary); box-shadow: none;
+    }
+    .adminBarBrand { padding: 0 0.6rem; gap: 0.8rem; }
+    .adminBarMonogram {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: var(--gold); color: var(--primary);
+      font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1rem; font-weight: 600; letter-spacing: 0.02em;
+    }
+    .adminBarName { font-size: 0.9rem; }
+    .adminBarTag { font-size: 0.6875rem; letter-spacing: 0; text-transform: none; color: rgba(255,255,255,0.78); }
+    .adminBarRight { flex-direction: column; align-items: stretch; gap: 2px; flex: 1; }
+    .adminBarBtn {
+      font-size: 0.875rem; font-weight: 500; color: #fff;
+      border: 0; border-radius: 6px;
+      padding: 0.62rem 0.75rem; gap: 0.75rem; width: 100%;
+      transition: background 0.15s;
+    }
+    .adminBarBtn i { font-size: 1.05rem; opacity: 0.85; }
+    a.adminBarBtn { text-decoration: none; }
+    .adminBarBtn:hover { color: #fff; background: rgba(0,0,0,0.10); }
+    .adminBarBtn.adminNavActive { font-weight: 600; background: #4a539b; box-shadow: inset 3px 0 0 var(--gold); }
+    .adminBarBtn.adminNavActive i { color: var(--gold); opacity: 1; }
+    .adminNavLabel {
+      font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--gold); padding: 1.4rem 0.75rem 0.45rem;
+    }
+    .adminNavLabel:first-child { padding-top: 0; }
+    #logoutBtn { margin-top: auto; }
+
+    .adminMain { max-width: 1080px; margin: 0 auto; padding: 3rem 3rem 4rem; }
+
+    /* Plain white surfaces with a hairline edge */
+    .statCard, .postRow, .adminCard, .listState, .btnBack { box-shadow: none; border: 1px solid var(--rule); border-radius: 10px; }
+    .iconBtn { border-radius: 6px; }
+    .dashPanel.isHidden, .deskSection.isHidden { display: none; }
+
+    /* Page head */
+    .deskHead { display: flex; align-items: flex-end; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap; margin-bottom: 2.75rem; }
+    .deskDate { font-size: 0.8125rem; color: var(--inkSoft); margin-bottom: 0.35rem; }
+    .deskGreeting { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; font-size: clamp(2.1rem, 3.4vw, 2.85rem); line-height: 1.05; color: var(--ink); }
+    .deskGreeting::after { content: ''; display: block; width: 44px; height: 3px; background: var(--gold); margin-top: 0.9rem; }
+    .btnWrite {
+      font-family: 'DM Sans', sans-serif; font-size: 0.9rem; font-weight: 600;
+      color: #fff; background: var(--primary); border: 0; border-radius: 8px;
+      padding: 0.8rem 1.25rem; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem;
+      transition: background 0.15s;
+    }
+    .btnWrite:hover { background: var(--primaryDark); }
+    .btnWrite:focus-visible, .textBtn:focus-visible, .postTab:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+    /* Sections */
+    .deskSection { margin-bottom: 3rem; }
+    .sectionHead { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    .sectionHeading { font-size: 1.125rem; font-weight: 600; color: var(--ink); }
+    .sectionNote { font-size: 0.8125rem; color: var(--inkSoft); margin-top: 0.15rem; }
+    .sectionLinks { display: flex; gap: 1.25rem; }
+    .textBtn {
+      font-family: 'DM Sans', sans-serif; font-size: 0.8125rem; font-weight: 600; color: var(--primary);
+      background: none; border: 0; padding: 0.25rem 0; cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 0.35rem; border-bottom: 1px solid transparent;
+    }
+    .textBtn:hover { border-bottom-color: currentColor; }
+    .sheet { background: #fff; border: 1px solid var(--rule); border-radius: 12px; }
+
+    /* Traffic */
+    .trafficBody.isLoading { opacity: 0.5; transition: opacity 0.2s; }
+    .figureStrip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid var(--rule); }
+    .figure { padding: 1.4rem 1.5rem 1.3rem; min-width: 0; }
+    .figure + .figure { border-left: 1px solid var(--rule); }
+    .figureLabel { font-size: 0.8125rem; font-weight: 500; color: var(--inkSoft); display: flex; align-items: center; gap: 0.45rem; }
+    .figureValue { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 500; font-size: 2.75rem; line-height: 1; color: var(--ink); margin: 0.55rem 0 0.45rem; font-variant-numeric: lining-nums tabular-nums; }
+    .figureNote { font-size: 0.75rem; color: var(--inkSoft); display: flex; flex-wrap: wrap; gap: 0.25rem; }
+    .kpiUp { color: #0f7a54; font-weight: 600; }
+    .kpiDown { color: #a2441f; font-weight: 600; }
+    .nowDot { width: 7px; height: 7px; border-radius: 50%; background: #1f9d6b; }
+
+    .trafficRow { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); }
+    .trafficRow + .trafficRow { border-top: 1px solid var(--rule); }
+    .trafficRow.isEven { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .block { padding: 1.4rem 1.5rem 1.5rem; min-width: 0; }
+    .block + .block { border-left: 1px solid var(--rule); }
+    .blockTitle { font-size: 0.875rem; font-weight: 600; color: var(--ink); margin-bottom: 1.1rem; }
+    .blockTitle span { font-weight: 400; color: var(--inkSoft); }
+
+    .chartWrap { position: relative; }
+    .chartSvg { display: block; width: 100%; height: auto; overflow: visible; }
+    .chartGrid { stroke: #eceef4; stroke-width: 1; }
+    .chartAxis { font-family: 'DM Sans', sans-serif; font-size: 10px; fill: #6b7090; }
+    .chartArea { fill: url(#trafficFill); }
+    .chartLine { fill: none; stroke: var(--primary); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+    .chartCross { stroke: #9aa0bf; stroke-width: 1; stroke-dasharray: 3 3; }
+    .chartDot { fill: var(--primary); stroke: #fff; stroke-width: 2; }
+    .chartHit { fill: transparent; cursor: crosshair; }
+    .chartTip {
+      position: absolute; top: 0; pointer-events: none; transform: translateX(-50%);
+      background: #fff; color: var(--ink); border: 1px solid var(--rule); border-radius: 8px; padding: 0.45rem 0.7rem;
+      font-size: 0.72rem; white-space: nowrap; box-shadow: 0 6px 18px rgba(35,40,79,0.10);
+    }
+    .chartTip strong { display: block; font-size: 0.9rem; }
+    .chartTableToggle { margin-top: 0.75rem; font-size: 0.75rem; color: var(--inkSoft); }
+    .chartTableToggle summary { cursor: pointer; width: max-content; }
+    .chartTable { width: 100%; border-collapse: collapse; margin-top: 0.5rem; font-size: 0.75rem; }
+    .chartTable th, .chartTable td { text-align: left; padding: 0.3rem 0.4rem; border-bottom: 1px solid #f0f1f6; }
+    .chartTable td:last-child, .chartTable th:last-child { text-align: right; }
+
+    .barList { list-style: none; display: flex; flex-direction: column; gap: 0.85rem; }
+    .barItem { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem 1rem; align-items: baseline; font-size: 0.84rem; }
+    .barName { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .barValue { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .barTrack { grid-column: 1 / -1; height: 3px; background: var(--blueTint); border-radius: 2px; overflow: hidden; }
+    .barFill { display: block; height: 100%; background: var(--primary); border-radius: 2px; }
+    .barList.isRanked { counter-reset: rank; }
+    .barList.isRanked .barName::before { counter-increment: rank; content: counter(rank) '.'; display: inline-block; min-width: 1.5rem; color: #9aa0bf; font-variant-numeric: tabular-nums; }
+    .barList.isRanked .barTrack { margin-left: 1.5rem; }
+    .barEmpty { font-size: 0.84rem; color: var(--inkSoft); }
+
+    .connectCard { display: flex; gap: 1rem; align-items: flex-start; padding: 1.4rem 1.5rem; }
+    .connectIcon { font-size: 1.3rem; color: var(--primary); }
+    .connectTitle { font-weight: 600; margin-bottom: 0.25rem; }
+    .connectText { font-size: 0.85rem; color: var(--inkSoft); line-height: 1.55; }
+
+    /* Posts */
+    .postBar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+    .postTabs { display: inline-flex; gap: 2px; padding: 4px; background: #eceef5; border-radius: 10px; }
+    .postTab {
+      font-family: 'DM Sans', sans-serif; font-size: 0.84rem; font-weight: 500; color: var(--inkSoft);
+      background: none; border: 0; border-radius: 7px; padding: 0.45rem 0.85rem; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 0.45rem; transition: background 0.15s, color 0.15s;
+    }
+    .postTab span { font-size: 0.72rem; font-weight: 600; font-variant-numeric: tabular-nums; color: #8a8fac; background: rgba(88,98,163,0.08); border-radius: 999px; padding: 0.05rem 0.45rem; }
+    .postTab:hover { color: var(--ink); }
+    .postTab.isActive { color: var(--ink); font-weight: 600; background: #fff; box-shadow: 0 1px 3px rgba(35,40,79,0.12); }
+    .postTab.isActive span { color: #fff; background: var(--primary); }
+    .postFilters { display: flex; gap: 0.6rem; align-items: center; }
+    .searchInput, .filterSelect { border: 1px solid var(--rule); border-radius: 10px; background: #fff; font-size: 0.84rem; padding-top: 0.55rem; padding-bottom: 0.55rem; }
+    .searchInput { width: 230px; padding-right: 2.2rem; }
+    .searchInput:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(88,98,163,0.12); }
+    .searchWrap i { z-index: 1; }
+    .searchKey { position: absolute; right: 0.6rem; top: 50%; transform: translateY(-50%); font-family: 'DM Sans', sans-serif; font-size: 0.7rem; color: #8a8fac; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 5px; padding: 0 0.35rem; line-height: 1.4; pointer-events: none; }
+    .searchInput:focus + .searchKey { display: none; }
+    .viewSwitch { display: inline-flex; padding: 3px; background: #eceef5; border-radius: 10px; }
+    .viewBtn { width: 34px; height: 32px; border: 0; background: none; border-radius: 7px; color: #8a8fac; font-size: 1rem; cursor: pointer; display: grid; place-items: center; }
+    .viewBtn.isActive { background: #fff; color: var(--primary); box-shadow: 0 1px 3px rgba(35,40,79,0.12); }
+    .visuallyHidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    .postList.isGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1.25rem; }
+    .postList.isList { display: flex; flex-direction: column; gap: 0; background: #fff; border: 1px solid var(--rule); border-radius: 14px; }
+    .postList .listState { grid-column: 1 / -1; border: 1px dashed #d9dbe7; border-radius: 14px; background: #fff; padding: 3.5rem 2rem; }
+    .postList.isList .listState { border: 0; }
+
+    /* Card */
+    .postCard { position: relative; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--rule); border-radius: 14px; transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s; }
+    .postCard:hover { transform: translateY(-3px); box-shadow: 0 16px 32px -12px rgba(35,40,79,0.18); border-color: #dcdeea; }
+    .postCover { position: relative; aspect-ratio: 16 / 10; border-radius: 13px 13px 0 0; overflow: hidden; background: var(--blueTint); cursor: pointer; border: 0; padding: 0; display: block; width: 100%; }
+    .postCover img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.5s ease; }
+    .postCard:hover .postCover img { transform: scale(1.04); }
+    .coverEmpty { position: absolute; inset: 0; display: grid; place-items: center; background: linear-gradient(135deg, #eef0f8 0%, #fff8d6 100%); }
+    .coverEmpty span { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 3.25rem; font-weight: 600; color: rgba(88,98,163,0.35); line-height: 1; }
+    .postCover .coverEmpty { display: none; }
+    .postCover.noImage .coverEmpty { display: grid; }
+    .postCover.noImage img { display: none; }
+    .statusChip { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.72rem; font-weight: 600; border-radius: 999px; padding: 0.28rem 0.65rem; white-space: nowrap; }
+    .statusChip::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .statusChip.isLive { color: #17694a; background: #e3f5ec; }
+    .statusChip.isDraft { color: #8a5508; background: #fdf1d8; }
+    .postCover .statusChip { position: absolute; top: 0.75rem; left: 0.75rem; box-shadow: 0 2px 8px rgba(35,40,79,0.12); }
+    .postBody { flex: 1; display: flex; flex-direction: column; gap: 0.4rem; padding: 1rem 1.1rem 0.25rem; min-width: 0; }
+    .postCat { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em; color: var(--primary); }
+    .postTitle { font-size: 1rem; font-weight: 600; line-height: 1.35; color: var(--ink); cursor: pointer; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .postTitle:hover { color: var(--primary); }
+    .postExcerpt { font-size: 0.82rem; line-height: 1.5; color: var(--inkSoft); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .postFoot { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.85rem 1.1rem 1rem; margin-top: auto; }
+    .postWhen { font-size: 0.76rem; color: var(--inkSoft); display: inline-flex; align-items: center; gap: 0.35rem; }
+    .postActs { display: inline-flex; align-items: center; gap: 0.35rem; }
+    .btnEdit { font-family: 'DM Sans', sans-serif; font-size: 0.8rem; font-weight: 600; color: var(--primary); background: var(--blueTint); border: 0; border-radius: 8px; padding: 0.45rem 0.8rem; cursor: pointer; display: inline-flex; align-items: center; gap: 0.35rem; transition: background 0.15s, color 0.15s; }
+    .btnEdit:hover { background: var(--primary); color: #fff; }
+    .btnMore { width: 32px; height: 32px; border-radius: 8px; border: 0; background: none; color: #6b7090; font-size: 1.1rem; cursor: pointer; display: grid; place-items: center; }
+    .btnMore:hover, .postCard.menuOpen .btnMore { background: #f0f1f6; color: var(--ink); }
+    .postMenu { position: absolute; right: 0.75rem; bottom: 3.4rem; z-index: 20; min-width: 200px; padding: 0.35rem; background: #fff; border: 1px solid var(--rule); border-radius: 12px; box-shadow: 0 18px 40px -12px rgba(35,40,79,0.28); display: none; }
+    .postCard.menuOpen { z-index: 10; }
+    .postCard.menuOpen .postMenu { display: block; animation: menuIn 0.14s ease-out; }
+    @keyframes menuIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    .postMenu button { width: 100%; display: flex; align-items: center; gap: 0.65rem; padding: 0.55rem 0.7rem; border: 0; border-radius: 8px; background: none; font-family: 'DM Sans', sans-serif; font-size: 0.84rem; color: var(--ink); cursor: pointer; text-align: left; }
+    .postMenu button i { font-size: 1rem; color: #8a8fac; }
+    .postMenu button:hover { background: var(--wash); }
+    .postMenu hr { border: 0; border-top: 1px solid #f0f1f6; margin: 0.3rem 0; }
+    .postMenu .isDanger, .postMenu .isDanger i { color: #b42318; }
+    .postMenu .isDanger:hover { background: #fdf0ef; }
+
+    /* List layout */
+    .postList.isList .postCard { flex-direction: row; align-items: center; gap: 1rem; border: 0; border-radius: 0; padding: 0.85rem 1.1rem; }
+    .postList.isList .postCard + .postCard { border-top: 1px solid #f0f1f6; }
+    .postList.isList .postCard:first-child { border-radius: 14px 14px 0 0; }
+    .postList.isList .postCard:last-child { border-radius: 0 0 14px 14px; }
+    .postList.isList .postCard:hover { transform: none; box-shadow: none; background: var(--wash); }
+    .postList.isList .postCover { width: 64px; height: 64px; aspect-ratio: auto; flex-shrink: 0; border-radius: 10px; }
+    .postList.isList .coverEmpty span { font-size: 1.6rem; }
+    .postList.isList .postCover .statusChip { display: none; }
+    .postList.isList .postBody { padding: 0; gap: 0.2rem; }
+    .postList.isList .postTitle { -webkit-line-clamp: 1; font-size: 0.95rem; }
+    .postList.isList .postExcerpt { -webkit-line-clamp: 1; }
+    .postList.isList .postFoot { padding: 0; margin: 0; gap: 1.25rem; flex-shrink: 0; }
+    .postList .postFoot .statusChip { display: none; }
+    .postList.isList .postFoot .statusChip { display: inline-flex; min-width: 92px; justify-content: center; }
+    .postList.isList .postWhen { min-width: 104px; }
+    .postList.isList .postMenu { bottom: auto; top: calc(100% - 0.5rem); }
+    .postList.isList .postCard:hover .postCover img { transform: none; }
+
+    @media (max-width: 1100px) {
+      .figureStrip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .figure:nth-child(3) { border-left: 0; }
+      .figure:nth-child(n+3) { border-top: 1px solid var(--rule); }
+      .trafficRow, .trafficRow.isEven { grid-template-columns: 1fr; }
+      .block + .block { border-left: 0; border-top: 1px solid var(--rule); }
+      .adminMain { padding: 2.5rem 2rem 3.5rem; }
+    }
+    @media (max-width: 900px) {
+      .adminShell.visible { display: flex; flex-direction: column; }
+      .adminBar { position: sticky; top: 0; height: auto; width: 100%; max-width: 100vw; flex-direction: row; align-items: center; gap: 0.75rem; padding: 0.7rem 1rem; overflow-x: auto; z-index: 100; }
+      .adminMain { width: 100%; min-width: 0; }
+      .adminBarBrand > div:last-child, .adminNavLabel { display: none; }
+      .adminBarRight { flex-direction: row; flex: none; }
+      .adminBarBtn { width: auto; white-space: nowrap; padding: 0.5rem 0.7rem; }
+      #logoutBtn { margin-top: 0; }
+      .adminMain { padding: 1.75rem 1rem 3rem; }
+      .postList.isList .postExcerpt, .postList.isList .postWhen { display: none; }
+      .postList.isList .postFoot .statusChip { min-width: 0; }
+    }
+    @media (max-width: 600px) {
+      .figureValue { font-size: 2.2rem; }
+      .figure { padding: 1.1rem 1rem; }
+      .postFilters { width: 100%; flex-wrap: wrap; }
+      .searchWrap { flex: 1 1 100%; }
+      .searchInput { width: 100%; }
+      .filterSelect { flex: 1; }
+      .postList.isList .postFoot .statusChip { display: none; }
+      .postList.isList .postCover { width: 52px; height: 52px; }
+    }
+
+    /* Sign-in screen in the website's colours */
+    .loginScreen { background: var(--primary); }
+    .loginCard { background: #fff; border: 0; border-radius: 14px; box-shadow: 0 20px 50px rgba(30,33,80,0.22); backdrop-filter: none; }
+    .loginMonogram { border-radius: 50%; background: var(--gold); color: var(--primary); font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.4rem; }
+    .loginTitle { color: var(--ink); font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.9rem; font-weight: 600; }
+    .loginSub { color: var(--inkSoft); }
+    .loginInput { background: #fff; border: 1px solid #d9dbe7; color: var(--ink); }
+    .loginInput::placeholder { color: #8a8fac; }
+    .loginInput:focus { border-color: var(--primary); }
+    .loginBtn { background: var(--primary); color: #fff; }
+    .loginBtn:hover { background: var(--primaryDark); color: #fff; }
+    .loginError { color: #a32929; background: #fdeeee; border-radius: 8px; padding: 0.5rem 0.75rem; }
+    .loginNote, .ipSubNote { color: var(--inkSoft); }
+    .ipDesc { color: var(--ink); }
+    .ipSpinner { border-color: var(--blueTint); border-top-color: var(--primary); }
+    .ipDeniedIcon { color: #c0392b; }
   </style>
 </head>
 <body>
@@ -658,12 +971,12 @@
       </div>
 
       <!-- Login form -->
-      <div class="ipPanel" id="loginPanel">
-        <input type="text" class="loginInput loginInputUser" id="loginUsername" placeholder="Username" autocomplete="username">
-        <input type="password" class="loginInput" id="loginInput" placeholder="Password" autocomplete="current-password">
-        <button class="loginBtn" id="loginBtn"><i class="ri-lock-unlock-line"></i> Access Admin</button>
+      <form class="ipPanel" id="loginPanel" method="post" action="auth.php" autocomplete="on">
+        <input type="text" class="loginInput loginInputUser" id="loginUsername" name="username" placeholder="Username" autocomplete="username" autocapitalize="none" spellcheck="false">
+        <input type="password" class="loginInput" id="loginInput" name="password" placeholder="Password" autocomplete="current-password">
+        <button type="submit" class="loginBtn" id="loginBtn"><i class="ri-lock-unlock-line"></i> Access Admin</button>
         <p class="loginError" id="loginError">Incorrect username or password.</p>
-      </div>
+      </form>
 
       <!-- Request access -->
       <div class="ipPanel" id="requestPanel">
@@ -671,6 +984,7 @@
         <input type="text" class="loginInput" id="requestName" placeholder="Your name or a short note (optional)" autocomplete="off" style="letter-spacing:0;text-align:left;margin-bottom:0.75rem">
         <button class="loginBtn" id="btnRequestAccess"><i class="ri-mail-send-line"></i> Request Access</button>
         <p class="ipSubNote">An approval request will be sent to the site owner.</p>
+        <p class="loginError" id="requestError"></p>
       </div>
 
       <!-- Pending approval -->
@@ -700,13 +1014,24 @@
         <div class="adminBarMonogram">NH</div>
         <div>
           <div class="adminBarName" id="adminBarUserName">Blog Admin</div>
-          <div class="adminBarTag">Nyema Hermiston</div>
+          <div class="adminBarTag">Website editor</div>
         </div>
       </div>
       <div class="adminBarRight">
+        <div class="adminNavLabel">Menu</div>
+        <button class="adminBarBtn adminNavActive" id="navDashboard">
+          <i class="ri-dashboard-3-line"></i> Dashboard
+        </button>
+        <button class="adminBarBtn" id="navNewPost">
+          <i class="ri-quill-pen-line"></i> Write a Post
+        </button>
+        <a class="adminBarBtn" href="https://analytics.google.com/" target="_blank" rel="noopener">
+          <i class="ri-line-chart-line"></i> Google Analytics
+        </a>
         <button class="adminBarBtn" id="btnViewSite" onclick="window.open('blog.html','_blank')">
           <i class="ri-external-link-line"></i> View Blog
         </button>
+        <div class="adminNavLabel">Settings</div>
         <button class="adminBarBtn" id="btnManageUsers" style="display:none">
           <i class="ri-team-line"></i> Users
         </button>
@@ -725,77 +1050,99 @@
       <!-- ══════ VIEW: POSTS LIST ══════ -->
       <div class="view active" id="viewList">
 
-        <!-- Stats -->
-        <div class="statsRow" id="statsRow">
-          <div class="statCard">
-            <div class="statIcon blue"><i class="ri-article-line"></i></div>
-            <div><div class="statNum" id="statTotal">—</div><div class="statLabel">Total Posts</div></div>
-          </div>
-          <div class="statCard">
-            <div class="statIcon green"><i class="ri-global-line"></i></div>
-            <div><div class="statNum" id="statPublished">—</div><div class="statLabel">Published</div></div>
-          </div>
-          <div class="statCard">
-            <div class="statIcon orange"><i class="ri-draft-line"></i></div>
-            <div><div class="statNum" id="statDraft">—</div><div class="statLabel">Drafts</div></div>
-          </div>
-        </div>
+        <!-- Unsaved writing, saved automatically -->
+        <div class="unsavedList" id="unsavedList" hidden></div>
 
-        <!-- Toolbar -->
-        <div class="listToolbar">
-          <span class="listTitle">All Posts</span>
-          <div class="searchWrap">
-            <i class="ri-search-line"></i>
-            <input type="text" class="searchInput" id="searchInput" placeholder="Search posts...">
+        <!-- Greeting -->
+        <header class="deskHead">
+          <div>
+            <p class="deskDate" id="dashDate"></p>
+            <h1 class="deskGreeting" id="dashGreeting">Welcome back</h1>
           </div>
-          <select class="filterSelect" id="filterCat">
-            <option value="">All Categories</option>
-            <option value="Autism">Autism</option>
-            <option value="Pregnancy">Pregnancy</option>
-            <option value="Nutrition">Nutrition</option>
-            <option value="Natural Health">Natural Health</option>
-            <option value="Child Health">Child Health</option>
-            <option value="Research">Research</option>
-            <option value="General">General</option>
-          </select>
-          <select class="filterSelect" id="filterStatus">
-            <option value="">All Status</option>
-            <option value="YES">Published</option>
-            <option value="NO">Drafts</option>
-          </select>
-          <button class="btnNewPost" id="btnNewPost">
-            <i class="ri-add-line"></i> New Post
-          </button>
-        </div>
+          <button type="button" class="btnWrite" id="btnNewPost"><i class="ri-quill-pen-line" aria-hidden="true"></i> Write a new post</button>
+        </header>
 
-        <!-- Post List -->
-        <div class="postList" id="postList">
-          <div class="listState">
-            <div class="spinner"></div>
-            <div class="listStateTitle">Loading posts...</div>
-            <div class="listStateSub">Connecting to your Google Sheet</div>
+        <!-- Website visitors (Google Analytics) -->
+        <section class="deskSection isHidden" id="trafficPanel" aria-labelledby="trafficTitle">
+          <div class="sectionHead">
+            <div>
+              <h2 class="sectionHeading" id="trafficTitle">Website visitors</h2>
+              <p class="sectionNote" id="trafficUpdated">From Google Analytics</p>
+            </div>
+            <div class="sectionLinks">
+              <button type="button" class="textBtn" id="btnTrafficRefresh"><i class="ri-refresh-line" aria-hidden="true"></i> Refresh</button>
+              <a class="textBtn" href="https://analytics.google.com/" target="_blank" rel="noopener">Full report <i class="ri-arrow-right-up-line" aria-hidden="true"></i></a>
+            </div>
           </div>
-        </div>
+          <div class="sheet trafficBody" id="trafficBody">
+            <p class="barEmpty block">Loading visitor figures…</p>
+          </div>
+        </section>
+
+        <!-- Posts -->
+        <section class="deskSection" aria-labelledby="postsTitle">
+          <div class="sectionHead">
+            <div>
+              <h2 class="sectionHeading" id="postsTitle">Your posts</h2>
+              <p class="sectionNote">Everything on the blog, newest first.</p>
+            </div>
+          </div>
+          <div class="postBar">
+            <div class="postTabs" role="group" aria-label="Show posts">
+              <button type="button" class="postTab isActive" data-status="" aria-pressed="true">All <span id="statTotal">—</span></button>
+              <button type="button" class="postTab" data-status="YES" aria-pressed="false">Published <span id="statPublished">—</span></button>
+              <button type="button" class="postTab" data-status="NO" aria-pressed="false">Drafts <span id="statDraft">—</span></button>
+            </div>
+            <div class="postFilters">
+              <div class="searchWrap">
+                <i class="ri-search-line" aria-hidden="true"></i>
+                <input type="text" class="searchInput" id="searchInput" autocomplete="off" placeholder="Search posts" aria-label="Search posts">
+                <kbd class="searchKey" aria-hidden="true">/</kbd>
+              </div>
+              <select class="filterSelect" id="filterCat" aria-label="Category">
+                <option value="">All categories</option>
+                <option value="Autism">Autism</option>
+                <option value="Pregnancy">Pregnancy</option>
+                <option value="Nutrition">Nutrition</option>
+                <option value="Natural Health">Natural Health</option>
+                <option value="Child Health">Child Health</option>
+                <option value="Research">Research</option>
+                <option value="General">General</option>
+              </select>
+              <select class="visuallyHidden" id="filterStatus" tabindex="-1" aria-hidden="true">
+                <option value="">All</option>
+                <option value="YES">Published</option>
+                <option value="NO">Drafts</option>
+              </select>
+              <div class="viewSwitch" role="group" aria-label="Layout">
+                <button type="button" class="viewBtn" data-view="grid" aria-label="Cards" title="Cards"><i class="ri-layout-grid-line"></i></button>
+                <button type="button" class="viewBtn" data-view="list" aria-label="List" title="List"><i class="ri-list-unordered"></i></button>
+              </div>
+            </div>
+          </div>
+          <div class="postList isGrid" id="postList">
+            <div class="listState">
+              <div class="spinner"></div>
+              <div class="listStateTitle">Loading posts…</div>
+              <div class="listStateSub">Connecting to your Google Sheet</div>
+            </div>
+          </div>
+        </section>
       </div>
 
       <!-- ══════ VIEW: EDITOR ══════ -->
       <div class="view" id="viewEditor">
 
-        <!-- Draft recovery banner — shown when unsaved work is found -->
-        <div id="draftRecoveryBanner" style="display:none;background:#fffbeb;border:1.5px solid #f59e0b;border-radius:12px;padding:1rem 1.25rem;margin-bottom:1rem;display:none;align-items:center;gap:1rem;flex-wrap:wrap">
-          <i class="ri-alarm-warning-line" style="font-size:1.4rem;color:#d97706;flex-shrink:0"></i>
-          <div style="flex:1;min-width:200px">
-            <strong style="color:#92400e;font-size:0.9rem">Unsaved draft found</strong>
-            <span id="draftRecoveryAge" style="color:#b45309;font-size:0.82rem;margin-left:0.4rem"></span>
-            <div style="color:#78350f;font-size:0.78rem;margin-top:2px">You have writing that was never saved. Would you like to recover it?</div>
+        <!-- Unsaved writing found for this post -->
+        <div class="draftNotice" id="draftRecoveryBanner" hidden>
+          <i class="ri-history-line draftNoticeIcon" aria-hidden="true"></i>
+          <div class="draftNoticeText">
+            <strong>You have unsaved writing for this post</strong> <span id="draftRecoveryAge"></span>
+            <div>It was saved automatically while you were writing. Would you like to continue where you left off?</div>
           </div>
-          <div style="display:flex;gap:0.5rem;flex-shrink:0">
-            <button id="btnRestoreDraft" onclick="restoreDraft()" style="background:#d97706;color:#fff;border:none;border-radius:8px;padding:0.45rem 1rem;font-size:0.82rem;font-weight:600;cursor:pointer;font-family:inherit">
-              <i class="ri-history-line"></i> Restore Draft
-            </button>
-            <button onclick="discardDraft()" style="background:transparent;color:#92400e;border:1px solid #d97706;border-radius:8px;padding:0.45rem 1rem;font-size:0.82rem;font-weight:600;cursor:pointer;font-family:inherit">
-              Discard
-            </button>
+          <div class="draftNoticeActions">
+            <button type="button" class="draftNoticeBtn" id="btnRecoverDraft"><i class="ri-arrow-go-back-line"></i> Continue where I left off</button>
+            <button type="button" class="draftNoticeBtnGhost" id="btnDiscardDraft">Discard it</button>
           </div>
         </div>
 
@@ -814,7 +1161,7 @@
           <div class="fieldGroup" style="margin-bottom:1rem;">
             <div class="field">
               <label class="fieldLabel" for="postTitle">Post Title</label>
-              <input type="text" class="fieldInput" id="postTitle" placeholder="e.g. What Every Parent Should Know About Autism Research">
+              <input type="text" class="fieldInput" id="postTitle" autocomplete="off" placeholder="e.g. What Every Parent Should Know About Autism Research">
             </div>
           </div>
 
@@ -837,7 +1184,7 @@
           <div class="field" style="margin-bottom:1rem;">
             <label class="fieldLabel">Cover Image <span class="optional">(optional)</span></label>
             <div class="imgUploadArea" id="imgUploadArea">
-              <input type="file" id="imgFileInput" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none">
+              <input type="file" id="imgFileInput" accept="image/*" style="display:none">
               <div class="imgUploadEmpty" id="imgUploadEmpty">
                 <i class="ri-image-add-line imgUploadIcon"></i>
                 <span class="imgUploadText">Click to upload or drag &amp; drop a cover image</span>
@@ -860,7 +1207,7 @@
 
           <div class="field">
             <label class="fieldLabel" for="postExcerpt">Excerpt — 1–2 sentences shown on the blog card</label>
-            <textarea class="fieldTextarea" id="postExcerpt" rows="2" maxlength="220" placeholder="A short summary of what this post is about..."></textarea>
+            <textarea class="fieldTextarea" id="postExcerpt" autocomplete="off" rows="2" maxlength="220" placeholder="A short summary of what this post is about..."></textarea>
             <div class="excerptCounter" id="excerptCounter">0 / 220</div>
           </div>
         </div>
@@ -879,18 +1226,34 @@
           </div>
         </div>
 
-        <!-- Auto-save indicator -->
-        <div id="autoSaveBar" style="display:none;font-size:0.78rem;color:#94a3b8;text-align:right;padding:0 0.25rem 0.5rem;display:flex;align-items:center;justify-content:space-between">
+        <!-- Related books and Google settings -->
+        <div class="adminCard">
+          <div class="adminCardLabel">Related Book(s) — shown in a box at the end of the article</div>
+          <div class="bookPicker" id="bookPicker"></div>
+
+          <div class="adminCardLabel">How this article appears in Google <span class="optional">(optional)</span></div>
+          <p class="fieldHintLine">Leave these empty to use the post title and excerpt.</p>
+          <div class="field">
+            <label class="fieldLabel" for="postSeoTitle">Title in Google</label>
+            <input type="text" class="fieldInput" id="postSeoTitle" maxlength="90" autocomplete="off" placeholder="e.g. How Does a Child Become Autistic? Risk Factors in Pregnancy">
+            <div class="seoCounter" id="seoTitleCounter">0 / about 60 characters</div>
+          </div>
+          <div class="field">
+            <label class="fieldLabel" for="postSeoDesc">Description in Google</label>
+            <textarea class="fieldTextarea" id="postSeoDesc" rows="2" maxlength="300" autocomplete="off" placeholder="One or two sentences that tell searchers what they will learn."></textarea>
+            <div class="seoCounter" id="seoDescCounter">0 / about 155 characters</div>
+          </div>
+        </div>
+
+        <!-- Automatic saving status -->
+        <div class="autoSaveBar" id="autoSaveBar" role="status" aria-live="polite">
           <span id="autoSaveStatus"></span>
-          <button id="btnRestoreDraft" style="display:none;font-size:0.78rem;background:rgba(88,98,163,0.1);border:1px solid rgba(88,98,163,0.25);color:#5862a3;border-radius:6px;padding:0.3rem 0.75rem;cursor:pointer;font-family:inherit">
-            <i class="ri-history-line"></i> Restore unsaved draft
-          </button>
         </div>
 
         <!-- Date row — near the buttons so Nyema sees it before publishing -->
         <div class="editorDateRow">
           <label class="fieldLabel" for="postDate">Publication Date</label>
-          <input type="date" class="fieldInput" id="postDate">
+          <input type="date" class="fieldInput" id="postDate" autocomplete="off">
           <span class="fieldHint" id="postDateHint"></span>
         </div>
 
@@ -1036,7 +1399,7 @@
 
     function showPanel(id) {
       ['ipCheckPanel','loginPanel','requestPanel','pendingPanel','deniedPanel']
-        .forEach(p => document.getElementById(p).style.display = p === id ? 'block' : 'none');
+        .forEach(p => { const el = document.getElementById(p); if (el) el.style.display = p === id ? 'block' : 'none'; });
     }
 
     function grantAccess(role, name, username) {
@@ -1044,7 +1407,12 @@
       name     = name     || 'Admin';
       username = username || '';
       currentUsername = username;
+      // Signed in: take the sign-in form off the page, so the browser stops treating later typing as a password
+      const signInForm = document.getElementById('loginPanel');
+      if (signInForm) signInForm.remove();
       document.getElementById('adminBarUserName').textContent = name;
+      setGreeting(name);
+      if (!trafficLoaded) loadTraffic(false);
       loginScreen.style.display = 'none';
       adminShell.classList.add('visible');
       // Role-based UI
@@ -1075,7 +1443,9 @@
       }, 5000);
     }
 
+    let signingIn = false;
     async function doLogin() {
+      if (signingIn) return;
       const un = document.getElementById('loginUsername').value.trim();
       const pw = loginInput.value;
       if (!un || !pw) {
@@ -1089,6 +1459,7 @@
       fd.append('username',     un);
       fd.append('password',     pw);
       fd.append('device_token', DEVICE_TOKEN);
+      signingIn = true;
       try {
         const res  = await fetch('auth.php', { method: 'POST', body: fd });
         const data = await res.json();
@@ -1103,6 +1474,8 @@
       } catch {
         loginError.textContent = 'Connection error. Please try again.';
         loginError.style.display = 'block';
+      } finally {
+        signingIn = false;
       }
     }
 
@@ -1124,33 +1497,240 @@
 
     document.getElementById('btnRequestAccess').addEventListener('click', async () => {
       const btn  = document.getElementById('btnRequestAccess');
+      const note = document.getElementById('requestError');
       const name = document.getElementById('requestName').value.trim();
+      const resetButton = () => { btn.disabled = false; btn.innerHTML = '<i class="ri-mail-send-line"></i> Request Access'; };
+      const sayProblem = msg => { note.textContent = msg; note.style.display = 'block'; resetButton(); };
+      note.style.display = 'none';
       btn.disabled = true;
       btn.innerHTML = '<i class="ri-loader-4-line"></i> Sending…';
+      let d = null;
       try {
         const fd = new FormData();
         fd.append('action', 'request_access');
         fd.append('name', name);
         fd.append('device_token', DEVICE_TOKEN);
-        const r  = await fetch('auth.php', { method: 'POST', body: fd });
-        const d  = await r.json();
-        if (d.status === 'pending' || d.status === 'already_pending') {
-          showPanel('pendingPanel'); startPolling();
-        }
+        const r = await fetch('auth.php', { method: 'POST', body: fd });
+        const text = await r.text();
+        try { d = JSON.parse(text); } catch { d = null; }
+        if (!d) return sayProblem('The server did not answer properly (code ' + r.status + '). Please try again in a minute. If it keeps happening, contact your web developer.');
       } catch {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="ri-mail-send-line"></i> Request Access';
+        return sayProblem('Could not reach the website. Please check your internet connection and try again.');
       }
+      if (d.status === 'allowed') { showPanel('loginPanel'); document.getElementById('loginUsername').focus(); }
+      else if (d.status === 'pending' || d.status === 'already_pending') { showPanel('pendingPanel'); startPolling(); }
+      else if (d.status === 'mail_failed') {
+        sayProblem('Your request was saved, but the approval email could not be sent. Please contact your web developer to approve this device.');
+        startPolling();
+      }
+      else sayProblem(d.message || 'The request could not be sent. Please try again.');
     });
+
+
+    // ── Readable post dates in the list ───────────────────────────────
+    // The sheet sends dates as a moment in time (e.g. 2026-06-29T23:00:00.000Z for 30 June).
+    // Rounding to the nearest whole day gives back the calendar date that was chosen.
+    function listDate(raw) {
+      if (!raw) return '—';
+      const s = String(raw);
+      let d;
+      if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(s)) { const [dd, mm, yy] = s.split('/'); d = new Date(Date.UTC(+yy, +mm - 1, +dd)); }
+      else { d = new Date(s); if (isNaN(d)) return s; d = new Date(d.getTime() + 12 * 3600 * 1000); }
+      return d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    }
+
+    // ── Dashboard: greeting and menu ──────────────────────────────────
+    function setGreeting(name) {
+      const h = new Date().getHours();
+      const part = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+      const first = String(name || '').trim().split(/\s+/)[0];
+      document.getElementById('dashGreeting').textContent = first && first !== 'Admin' ? `${part}, ${first}` : part;
+      document.getElementById('dashDate').textContent = new Date().toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    }
+    function setActiveNav(id) {
+      ['navDashboard', 'navNewPost'].forEach(n => document.getElementById(n).classList.toggle('adminNavActive', n === id));
+    }
+    document.getElementById('navDashboard').addEventListener('click', () => {
+      if (document.getElementById('viewEditor').classList.contains('active')) document.getElementById('btnBack').click();
+      if (document.getElementById('viewList').classList.contains('active')) { setActiveNav('navDashboard'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    });
+    document.getElementById('navNewPost').addEventListener('click', () => {
+      document.getElementById('btnNewPost').click();
+    });
+    // Keep the menu highlight in step with whichever view is showing
+    new MutationObserver(() => {
+      setActiveNav(document.getElementById('viewEditor').classList.contains('active') && !editingId ? 'navNewPost'
+        : document.getElementById('viewList').classList.contains('active') ? 'navDashboard' : '');
+    }).observe(document.getElementById('viewEditor'), { attributes: true, attributeFilter: ['class'] });
+
+    // ── Dashboard: website traffic ────────────────────────────────────
+    let trafficLoaded = false;
+    let lastTraffic = null;
+    async function loadTraffic(refresh) {
+      const body = document.getElementById('trafficBody');
+      body.classList.add('isLoading');
+      let d = null;
+      try {
+        const r = await fetch('analytics.php' + (refresh ? '?refresh=1' : ''));
+        d = await r.json();
+      } catch { d = { status: 'setup_error', message: 'Could not load the visitor figures. Please try again.' }; }
+      body.classList.remove('isLoading');
+      trafficLoaded = true;
+      const panel = document.getElementById('trafficPanel');
+      if (d.status === 'ok') { panel.classList.remove('isHidden'); lastTraffic = d; return renderTraffic(d); }
+      // Not connected yet: keep the dashboard clean rather than show a setup note
+      if (d.status === 'not_connected') { panel.classList.add('isHidden'); return; }
+      panel.classList.remove('isHidden');
+      const notConnected = d.status === 'not_connected';
+      document.getElementById('trafficUpdated').textContent = 'From Google Analytics';
+      body.innerHTML = `
+        <div class="connectCard">
+          <div class="connectIcon"><i class="ri-information-line" aria-hidden="true"></i></div>
+          <div>
+            <div class="connectTitle">${notConnected ? 'Visitor figures are not switched on yet' : 'Visitor figures could not be loaded'}</div>
+            <div class="connectText">${notConnected
+              ? 'Once your web developer connects Google Analytics, this panel will show how many people visit, which pages they read, where they come from and which books they click to buy. In the meantime, use “Open Google Analytics”.'
+              : escHtml(d.message || 'Please try again later.')}</div>
+          </div>
+        </div>`;
+    }
+
+    const fmtNum = n => (n == null ? '—' : Number(n).toLocaleString('en-AU'));
+    function changeNote(now, before) {
+      if (!before) return now ? '<span>New this week</span>' : '<span>No visits yet</span>';
+      const pct = Math.round((now - before) / before * 100);
+      if (pct === 0) return '<span>Same as the week before</span>';
+      const up = pct > 0;
+      return `<span class="${up ? 'kpiUp' : 'kpiDown'}"><i class="ri-arrow-${up ? 'up' : 'down'}-line" aria-hidden="true"></i>${Math.abs(pct)}%</span><span>${up ? 'more' : 'fewer'} than the week before</span>`;
+    }
+    function pageName(path) {
+      const names = { '/': 'Home page', '/about': 'About', '/books': 'Books', '/blog': 'Blog', '/contact': 'Contact', '/speaking': 'Speaking', '/mediaPress': 'Media', '/videos': 'Videos', '/events': 'Events', '/privacy': 'Privacy' };
+      if (names[path]) return names[path];
+      const books = {
+        'planning-parenthood-in-the-age-of-autism': 'Planning Parenthood in the Age of Autism',
+        'treat-your-childs-ear-infections-yourself': "Treat Your Child's Ear Infections Yourself",
+        'treat-your-child-yourself': 'Treat Your Child Yourself',
+        'good-news-for-people-with-bad-news': 'Good News for People with Bad News'
+      };
+      const bm = path.match(/^\/book\/([^/?#]+)/);
+      if (bm && books[bm[1]]) return 'Book: ' + books[bm[1]];
+      const m = path.match(/^\/(blog|book)\/([^/?#]+)/);
+      if (m) {
+        // Same rule the website uses to turn a title into its web address
+        const slug = t => String(t || '').trim().toLowerCase().replace(/[^a-z0-9\s-]/g, '').replace(/[\s-]+/g, '-').replace(/^-+|-+$/g, '');
+        const post = m[1] === 'blog' && allPosts.find(p => slug(p.title) === m[2]);
+        return post ? post.title : (m[1] === 'blog' ? 'Article: ' : 'Book: ') + m[2].replace(/-/g, ' ');
+      }
+      return path;
+    }
+    function barList(items, nameFn, ranked) {
+      if (!items || !items.length) return '<p class="barEmpty">Nothing recorded yet.</p>';
+      const max = Math.max(...items.map(i => i.count), 1);
+      return `<${ranked ? 'ol' : 'ul'} class="barList${ranked ? ' isRanked' : ''}">` + items.map(i => `
+        <li class="barItem" title="${escHtml(nameFn(i.name))}: ${fmtNum(i.count)}">
+          <span class="barName">${escHtml(nameFn(i.name))}</span>
+          <span class="barValue">${fmtNum(i.count)}</span>
+          <span class="barTrack"><span class="barFill" data-pct="${Math.max(2, Math.round(i.count / max * 100))}"></span></span>
+        </li>`).join('') + `</${ranked ? 'ol' : 'ul'}>`;
+    }
+
+    function renderTraffic(d) {
+      const tw = d.week.thisWeek, lw = d.week.lastWeek;
+      const buyTotal = (d.books || []).reduce((a, b) => a + b.count, 0);
+      const fetched = new Date(d.fetched * 1000);
+      document.getElementById('trafficUpdated').textContent = 'From Google Analytics · updated ' + fetched.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' });
+      const body = document.getElementById('trafficBody');
+      body.innerHTML = `
+        <div class="figureStrip">
+          <div class="figure"><div class="figureLabel">Visitors, last 7 days</div><div class="figureValue">${fmtNum(tw.visitors)}</div><div class="figureNote">${changeNote(tw.visitors, lw.visitors)}</div></div>
+          <div class="figure"><div class="figureLabel">Pages read, last 7 days</div><div class="figureValue">${fmtNum(tw.views)}</div><div class="figureNote">${changeNote(tw.views, lw.views)}</div></div>
+          <div class="figure"><div class="figureLabel"><span class="nowDot" aria-hidden="true"></span> On the site now</div><div class="figureValue">${fmtNum(d.activeNow)}</div><div class="figureNote"><span>In the last 30 minutes</span></div></div>
+          <div class="figure"><div class="figureLabel">Buy clicks, last 28 days</div><div class="figureValue">${fmtNum(buyTotal)}</div><div class="figureNote"><span>Clicks through to a shop</span></div></div>
+        </div>
+        <div class="trafficRow">
+          <div class="block">
+            <h3 class="blockTitle">Visitors per day <span>· last 28 days</span></h3>
+            <div class="chartWrap" id="chartWrap"></div>
+            <details class="chartTableToggle"><summary>Show as a table</summary><table class="chartTable"><thead><tr><th>Day</th><th>Visitors</th><th>Pages read</th></tr></thead><tbody>
+              ${d.daily.map(r => `<tr><td>${new Date(r.date + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' })}</td><td>${fmtNum(r.visitors)}</td><td>${fmtNum(r.views)}</td></tr>`).join('')}
+            </tbody></table></details>
+          </div>
+          <div class="block"><h3 class="blockTitle">How people find the site <span>· 28 days</span></h3>${barList(d.sources, n => n)}</div>
+        </div>
+        <div class="trafficRow isEven">
+          <div class="block"><h3 class="blockTitle">Most read pages <span>· 28 days</span></h3>${barList(d.pages, pageName, true)}</div>
+          <div class="block"><h3 class="blockTitle">Buy clicks by book <span>· 28 days</span></h3>${barList(d.books, n => n, true)}</div>
+        </div>`;
+      body.querySelectorAll('.barFill').forEach(el => { el.style.width = el.dataset.pct + '%'; });
+      drawTrafficChart(document.getElementById('chartWrap'), d.daily);
+    }
+
+    // Single-series area chart with a hover crosshair (also works with the keyboard arrows)
+    function drawTrafficChart(wrap, rows) {
+      if (!rows.length) { wrap.innerHTML = '<p class="barEmpty">No visits recorded yet.</p>'; return; }
+      const W = 600, H = 190, L = 34, R = 8, T = 10, B = 24;
+      const max = Math.max(...rows.map(r => r.visitors), 1);
+      const step = Math.pow(10, Math.floor(Math.log10(max)));
+      const top = Math.ceil(max / step) * step || 1;
+      const x = i => L + (rows.length === 1 ? (W - L - R) / 2 : i * (W - L - R) / (rows.length - 1));
+      const y = v => T + (H - T - B) * (1 - v / top);
+      const pts = rows.map((r, i) => `${x(i).toFixed(1)},${y(r.visitors).toFixed(1)}`);
+      const day = r => new Date(r.date + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
+      const ticks = [0, top / 2, top];
+      const xl = [0, Math.floor((rows.length - 1) / 2), rows.length - 1];
+      wrap.innerHTML = `
+        <svg class="chartSvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Visitors per day for the last 28 days">
+          <defs><linearGradient id="trafficFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#5862a3" stop-opacity="0.12"/><stop offset="100%" stop-color="#5862a3" stop-opacity="0"/></linearGradient></defs>
+          ${ticks.map(t => `<line class="chartGrid" x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}"/><text class="chartAxis" x="${L - 6}" y="${y(t) + 3}" text-anchor="end">${fmtNum(Math.round(t))}</text>`).join('')}
+          ${xl.map(i => `<text class="chartAxis" x="${x(i)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === rows.length - 1 ? 'end' : 'middle'}">${day(rows[i])}</text>`).join('')}
+          <path class="chartArea" d="M${x(0)},${y(0)} L${pts.join(' L')} L${x(rows.length - 1)},${y(0)} Z"/>
+          <polyline class="chartLine" points="${pts.join(' ')}" vector-effect="non-scaling-stroke"/>
+          <line class="chartCross" id="chartCross" y1="${T}" y2="${H - B}" visibility="hidden" vector-effect="non-scaling-stroke"/>
+          <rect class="chartHit" id="chartHit" x="${L}" y="0" width="${W - L - R}" height="${H}" tabindex="0" aria-label="Move with the arrow keys to read each day"/>
+        </svg>
+        <div class="chartTip" id="chartTip" hidden></div>
+`;
+      const svg = wrap.querySelector('svg'), cross = wrap.querySelector('#chartCross'), tip = wrap.querySelector('#chartTip'), hit = wrap.querySelector('#chartHit');
+      const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      dot.setAttribute('class', 'chartDot'); dot.setAttribute('r', '4'); dot.setAttribute('visibility', 'hidden');
+      svg.appendChild(dot);
+      let cur = rows.length - 1;
+      const show = i => {
+        cur = Math.max(0, Math.min(rows.length - 1, i));
+        const r = rows[cur], px = x(cur), py = y(r.visitors);
+        cross.setAttribute('x1', px); cross.setAttribute('x2', px); cross.setAttribute('visibility', 'visible');
+        dot.setAttribute('cx', px); dot.setAttribute('cy', py); dot.setAttribute('visibility', 'visible');
+        tip.textContent = '';
+        const strong = document.createElement('strong'); strong.textContent = fmtNum(r.visitors) + (r.visitors === 1 ? ' visitor' : ' visitors');
+        tip.append(strong, document.createTextNode(new Date(r.date + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + fmtNum(r.views) + ' pages'));
+        tip.hidden = false;
+        const box = svg.getBoundingClientRect();
+        tip.style.left = Math.max(60, Math.min(box.width - 60, px / W * box.width)) + 'px';
+        tip.style.top = Math.max(0, py / H * box.height - 58) + 'px';
+      };
+      const hide = () => { cross.setAttribute('visibility', 'hidden'); dot.setAttribute('visibility', 'hidden'); tip.hidden = true; };
+      hit.addEventListener('pointermove', e => {
+        const box = svg.getBoundingClientRect();
+        const vx = (e.clientX - box.left) / box.width * W;
+        show(Math.round((vx - L) / ((W - L - R) / Math.max(1, rows.length - 1))));
+      });
+      hit.addEventListener('pointerleave', hide);
+      hit.addEventListener('focus', () => show(cur));
+      hit.addEventListener('blur', hide);
+      hit.addEventListener('keydown', e => {
+        if (e.key === 'ArrowLeft') { e.preventDefault(); show(cur - 1); }
+        if (e.key === 'ArrowRight') { e.preventDefault(); show(cur + 1); }
+      });
+    }
+    document.getElementById('btnTrafficRefresh').addEventListener('click', () => loadTraffic(true));
 
     function handleSessionExpiry() {
       showToast('Your session has expired. Please log in again.', 'error');
       setTimeout(() => location.reload(), 2000);
     }
 
-    document.getElementById('loginBtn').addEventListener('click', doLogin);
-    loginInput.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
-    document.getElementById('loginUsername').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+    // Signing in submits a real form, so the browser knows exactly when sign-in happens
+    document.getElementById('loginPanel').addEventListener('submit', e => { e.preventDefault(); doLogin(); });
     document.getElementById('logoutBtn').addEventListener('click', async () => {
       await fetch('auth.php?action=logout');
       location.reload();
@@ -1272,10 +1852,10 @@
         <div style="font-size:0.7rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:0.875rem">Add New User</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.625rem;margin-bottom:0.625rem">
           <input class="fieldInput" id="newUserName"  placeholder="Full name"  style="font-size:0.875rem;padding:0.6rem 0.875rem">
-          <input class="fieldInput" id="newUsername"  placeholder="Username (e.g. anjelica)" style="font-size:0.875rem;padding:0.6rem 0.875rem">
+          <input class="fieldInput" id="newUsername" autocomplete="off" placeholder="Username (e.g. anjelica)" style="font-size:0.875rem;padding:0.6rem 0.875rem">
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.625rem;margin-bottom:0.875rem">
-          <input class="fieldInput" type="password" id="newUserPw" placeholder="Password" style="font-size:0.875rem;padding:0.6rem 0.875rem">
+          <input class="fieldInput" type="password" id="newUserPw" autocomplete="new-password" placeholder="Password" style="font-size:0.875rem;padding:0.6rem 0.875rem">
           <select class="fieldSelect" id="newUserRole" style="font-size:0.875rem;padding:0.6rem 0.875rem">
             <option value="editor">Editor</option>
             <option value="admin">Admin</option>
@@ -1345,14 +1925,17 @@
       theme: 'snow',
       placeholder: 'Write your post here...',
       modules: {
-        toolbar: [
-          [{ header: [1, 2, 3, false] }],
-          ['bold', 'italic', 'underline'],
-          [{ color: [] }],
-          [{ list: 'ordered' }, { list: 'bullet' }],
-          ['blockquote', 'link'],
-          ['clean']
-        ]
+        toolbar: {
+          container: [
+            [{ header: [2, 3, false] }],
+            ['bold', 'italic', 'underline'],
+            [{ color: [] }],
+            [{ list: 'ordered' }, { list: 'bullet' }],
+            ['blockquote', 'link', 'image'],
+            ['clean']
+          ],
+          handlers: { image: pickBodyImage }
+        }
       }
     });
 
@@ -1371,13 +1954,70 @@
       }
     }
 
+    // Picture button in the toolbar
+    function pickBodyImage() {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/*';
+      input.addEventListener('change', () => { if (input.files[0]) insertImageAtCursor(input.files[0]); });
+      input.click();
+    }
+
+    // Pictures that arrive inside copied text (from Word, Pages, Google Docs or a web page) point to
+    // files on the computer or to temporary addresses, so they would vanish once the article is saved.
+    // Each one is stored properly; if one can't be, she is told plainly instead of it quietly disappearing.
+    async function fixPastedImages(before, files) {
+      const added = Array.from(quill.root.querySelectorAll('img')).filter(img => !before.has(img));
+      const toFix = added.filter(img => !/^https:\/\/i\.ibb\.co\//i.test(img.getAttribute('src') || ''));
+      if (!toFix.length) return;
+      showToast('Storing the pictures from the copied text…', 'success');
+      let lost = 0;
+      for (const img of toFix) {
+        const src = img.getAttribute('src') || '';
+        try {
+          let url;
+          if (/^(data:image|blob:)/i.test(src)) {
+            const blob = await (await fetch(src)).blob();
+            url = await uploadToImgBB(new File([blob], 'picture', { type: blob.type || 'image/png' }));
+          } else if (/^https?:\/\//i.test(src)) {
+            url = await uploadUrlToImgBB(src);
+          } else if (files.length) {
+            url = await uploadToImgBB(files.shift());
+          } else {
+            throw new Error('Picture not reachable');
+          }
+          img.setAttribute('src', url);
+        } catch {
+          img.remove();
+          lost++;
+        }
+      }
+      quill.update('user');
+      if (lost) {
+        alert((lost === 1 ? '1 picture' : lost + ' pictures') + ' in the copied text could not be brought in.\n\n' +
+              'Your text is all there. To add the picture, save it to your computer, then click the picture button ' +
+              'in the toolbar (or drag the picture into the article).');
+      } else {
+        showToast('Pictures stored.', 'success');
+      }
+    }
+
     quill.root.addEventListener('paste', (e) => {
-      const items = (e.clipboardData && e.clipboardData.files) || [];
-      const file  = Array.from(items).find(f => f.type.startsWith('image/'));
-      if (file) {
+      const cd    = e.clipboardData;
+      const files = Array.from((cd && cd.files) || []).filter(f => f.type.startsWith('image/'));
+      const html  = (cd && cd.getData('text/html')) || '';
+      const text  = (cd && cd.getData('text/plain')) || '';
+      if (files.length && !text.trim()) {
+        // Just a picture
         e.preventDefault();
         e.stopPropagation();
-        insertImageAtCursor(file);
+        insertImageAtCursor(files[0]);
+        return;
+      }
+      if (/<img/i.test(html) || files.length) {
+        // Text with pictures: let the editor paste it, then store the pictures properly
+        const before = new Set(quill.root.querySelectorAll('img'));
+        setTimeout(() => fixPastedImages(before, files), 100);
       }
     }, true);
 
@@ -1411,8 +2051,12 @@
     });
 
     // ── Default today's date ──────────────────────────────────────────
+    // Her own calendar date. World time (UTC) would give yesterday's date on Australian mornings.
+    function localDateISO(d = new Date()) {
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
     function setTodayDate() {
-      document.getElementById('postDate').value = new Date().toISOString().split('T')[0];
+      document.getElementById('postDate').value = localDateISO();
     }
     setTodayDate();
 
@@ -1422,9 +2066,12 @@
       document.getElementById(id).classList.add('active');
     }
 
-    document.getElementById('btnBack').addEventListener('click', () => {
+    document.getElementById('btnBack').addEventListener('click', async () => {
+      await autoSaveNow();
+      stopTracking();
       showView('viewList');
       editingId = null;
+      showUnsavedList();
     });
 
     document.getElementById('btnNewPost').addEventListener('click', () => {
@@ -1432,7 +2079,8 @@
     });
 
     // ── Open editor ───────────────────────────────────────────────────
-    function openEditor(post) {
+    function openEditor(post, opts = {}) {
+      stopTracking();
       editingId = post ? post.id : null;
 
       document.getElementById('editorTitle').textContent = post ? 'Edit Post' : 'New Post';
@@ -1442,10 +2090,14 @@
 
       if (post) {
         document.getElementById('postTitle').value    = post.title    || '';
-        document.getElementById('postCategory').value = post.category || '';
+        setCategory(post.category);
         excerptEl.value = post.excerpt || '';
         counterEl.textContent = `${excerptEl.value.length} / 220`;
-        quill.root.innerHTML = post.content || '';
+        const parts = splitMeta(post.content);
+        quill.root.innerHTML = parts.content;
+        editingMeta = parts.meta || {};
+        setBooks(Array.isArray(editingMeta.books) ? editingMeta.books : (bookDefaults[post.id] || []));
+        setSeoFields(editingMeta.seoTitle, editingMeta.seoDescription);
         if (post.imageUrl) {
           document.getElementById('postImage').value = post.imageUrl;
           showImagePreview(post.imageUrl);
@@ -1463,11 +2115,13 @@
           'Published ' + (post.date || '') + ' — <button type="button" onclick="unlockDate()" style="background:none;border:none;color:var(--primary);cursor:pointer;padding:0;font-size:0.6875rem;font-family:inherit;font-weight:600;text-decoration:underline">change date</button>';
       } else {
         editingOriginalDate = null;
+        editingMeta = {};
         resetForm();
       }
 
       showView('viewEditor');
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      startTracking(post ? post.id : (opts.key || 'new-' + Date.now().toString(36)), !!opts.recover);
     }
 
     // ── Load posts ────────────────────────────────────────────────────
@@ -1479,8 +2133,10 @@
         if (res.status === 401) { handleSessionExpiry(); return; }
         const data = await res.json();
         allPosts   = data.posts || [];
+        refreshCategoryLists();
         updateStats(allPosts);
         applyFilters();
+        showUnsavedList();
       } catch(err) {
         renderPostsEmpty('Could not load posts', 'Check your connection and try refreshing.');
         updateStats([]);
@@ -1491,6 +2147,12 @@
     document.getElementById('searchInput').addEventListener('input', applyFilters);
     document.getElementById('filterCat').addEventListener('change', applyFilters);
     document.getElementById('filterStatus').addEventListener('change', applyFilters);
+    document.querySelectorAll('.postTab').forEach(tab => tab.addEventListener('click', () => {
+      document.querySelectorAll('.postTab').forEach(t => { const on = t === tab; t.classList.toggle('isActive', on); t.setAttribute('aria-pressed', on); });
+      const sel = document.getElementById('filterStatus');
+      sel.value = tab.dataset.status;
+      sel.dispatchEvent(new Event('change'));
+    }));
 
     function applyFilters() {
       const q   = document.getElementById('searchInput').value.toLowerCase();
@@ -1513,6 +2175,8 @@
       document.getElementById('statTotal').textContent     = posts.length;
       document.getElementById('statPublished').textContent = pub;
       document.getElementById('statDraft').textContent     = posts.length - pub;
+      // Article names in the traffic panel come from the post list, so redraw once it has loaded
+      if (lastTraffic && posts.length) renderTraffic(lastTraffic);
     }
 
     // ── Render helpers ────────────────────────────────────────────────
@@ -1534,6 +2198,16 @@
         </div>`;
     }
 
+    function coverSrc(url) {
+      url = String(url || '').trim();
+      return /^https:\/\//i.test(url) ? 'image.php?src=' + encodeURIComponent(url) + '&w=640' : url;
+    }
+    function coverFailed(img) {
+      const original = img.dataset.original;
+      if (original && !img.dataset.retried && img.src.indexOf('image.php') !== -1) { img.dataset.retried = '1'; img.src = original; return; }
+      img.closest('.postCover').classList.add('noImage');
+    }
+
     function renderPosts(posts) {
       const list = document.getElementById('postList');
 
@@ -1542,35 +2216,91 @@
         return;
       }
 
-      list.innerHTML = posts.map(p => `
-        <div class="postRow" data-id="${p.id}">
-          <div class="postRowLeft">
-            <div class="postRowTitle">${escHtml(p.title)}</div>
-            <div class="postRowMeta">
-              <span class="postRowDate"><i class="ri-calendar-line"></i> ${p.date || '—'}</span>
-              <span class="postRowCat"><i class="ri-price-tag-3-line"></i> ${escHtml(p.category || '—')}</span>
-              <span class="statusBadge ${p.published === 'YES' ? 'published' : 'draft'}">
-                ${p.published === 'YES' ? 'Published' : 'Draft'}
-              </span>
+      list.innerHTML = posts.map(p => {
+        const live = p.published === 'YES';
+        const chip = `<span class="statusChip ${live ? 'isLive' : 'isDraft'}">${live ? 'Published' : 'Draft'}</span>`;
+        const initial = escHtml((String(p.title || '').trim()[0] || 'N').toUpperCase());
+        const img = p.imageUrl ? `<img src="${escHtml(coverSrc(p.imageUrl))}" data-original="${escHtml(p.imageUrl)}" alt="" loading="lazy" onerror="coverFailed(this)">` : '';
+        return `
+        <article class="postCard" data-id="${escHtml(p.id)}">
+          <button type="button" class="postCover${p.imageUrl ? '' : ' noImage'}" data-act="edit" aria-label="Edit ${escHtml(p.title)}">
+            ${img}<span class="coverEmpty" aria-hidden="true"><span>${initial}</span></span>
+            ${chip}
+          </button>
+          <div class="postBody">
+            <div class="postCat">${escHtml(p.category || 'No category')}</div>
+            <h3 class="postTitle" data-act="edit">${escHtml(p.title)}</h3>
+            ${p.excerpt ? `<p class="postExcerpt">${escHtml(p.excerpt)}</p>` : ''}
+          </div>
+          <div class="postFoot">
+            <span class="postWhen"><i class="ri-calendar-2-line" aria-hidden="true"></i>${escHtml(listDate(p.date))}</span>
+            ${chip}
+            <div class="postActs">
+              <button type="button" class="btnEdit" data-act="edit"><i class="ri-pencil-line" aria-hidden="true"></i> Edit</button>
+              <button type="button" class="btnMore" data-act="menu" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><i class="ri-more-2-fill"></i></button>
             </div>
           </div>
-          <div class="postRowActions">
-            <button class="iconBtn" title="Edit post" onclick="openEditor(getPost('${p.id}'))">
-              <i class="ri-pencil-line"></i>
-            </button>
-            <button class="iconBtn" title="Edit history &amp; revert" onclick="openHistory('${p.id}')">
-              <i class="ri-history-line"></i>
-            </button>
-            <button class="iconBtn iconBtnGreen" title="${p.published === 'YES' ? 'Unpublish' : 'Publish'}" onclick="toggleStatus('${p.id}')">
-              <i class="ri-${p.published === 'YES' ? 'eye-off' : 'eye'}-line"></i>
-            </button>
-            <button class="iconBtn iconBtnRed" title="Delete post" onclick="confirmDelete('${p.id}', '${escHtml(p.title)}')">
-              <i class="ri-delete-bin-line"></i>
-            </button>
+          <div class="postMenu" role="menu">
+            <button type="button" role="menuitem" data-act="history"><i class="ri-history-line"></i> Version history</button>
+            <button type="button" role="menuitem" data-act="toggle"><i class="ri-${live ? 'eye-off' : 'send-plane'}-line"></i> ${live ? 'Unpublish (move to drafts)' : 'Publish now'}</button>
+            ${live ? '<button type="button" role="menuitem" data-act="view"><i class="ri-external-link-line"></i> View on website</button>' : ''}
+            <hr>
+            <button type="button" role="menuitem" class="isDanger" data-act="delete"><i class="ri-delete-bin-6-line"></i> Delete post</button>
           </div>
-        </div>`
-      ).join('');
+        </article>`;
+      }).join('');
     }
+
+    // One click handler for every post card
+    function closePostMenus(except) {
+      document.querySelectorAll('.postCard.menuOpen').forEach(c => {
+        if (c === except) return;
+        c.classList.remove('menuOpen');
+        c.querySelector('.btnMore').setAttribute('aria-expanded', 'false');
+      });
+    }
+    document.getElementById('postList').addEventListener('click', e => {
+      const el = e.target.closest('[data-act]');
+      if (!el) return;
+      const card = el.closest('.postCard');
+      const id = card.dataset.id;
+      const act = el.dataset.act;
+      if (act === 'menu') {
+        const open = !card.classList.contains('menuOpen');
+        closePostMenus(card);
+        card.classList.toggle('menuOpen', open);
+        el.setAttribute('aria-expanded', open);
+        return;
+      }
+      closePostMenus();
+      if (act === 'edit') openEditor(getPost(id));
+      else if (act === 'history') openHistory(id);
+      else if (act === 'toggle') toggleStatus(id);
+      else if (act === 'delete') confirmDelete(id, (getPost(id) || {}).title || '');
+      else if (act === 'view') {
+        const slug = String(getPost(id).title || '').trim().toLowerCase().replace(/[^a-z0-9\s-]/g, '').replace(/[\s-]+/g, '-').replace(/^-+|-+$/g, '');
+        window.open('/blog/' + slug, '_blank', 'noopener');
+      }
+    });
+    document.addEventListener('click', e => { if (!e.target.closest('.postCard')) closePostMenus(); });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closePostMenus();
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || document.activeElement.isContentEditable;
+      if (e.key === '/' && !typing && document.getElementById('viewList').classList.contains('active')) {
+        e.preventDefault(); document.getElementById('searchInput').focus();
+      }
+    });
+
+    // Cards or list, remembered on this computer
+    function setPostView(view) {
+      const list = document.getElementById('postList');
+      list.classList.toggle('isGrid', view !== 'list');
+      list.classList.toggle('isList', view === 'list');
+      document.querySelectorAll('.viewBtn').forEach(b => { const on = b.dataset.view === view; b.classList.toggle('isActive', on); b.setAttribute('aria-pressed', on); });
+      try { localStorage.setItem('nhPostView', view); } catch {}
+    }
+    document.querySelectorAll('.viewBtn').forEach(b => b.addEventListener('click', () => setPostView(b.dataset.view)));
+    setPostView((() => { try { return localStorage.getItem('nhPostView') === 'list' ? 'list' : 'grid'; } catch { return 'grid'; } })());
 
     function getPost(id) { return allPosts.find(p => p.id === id); }
 
@@ -1604,6 +2334,7 @@
       if (imgs.length === 0) return html;
 
       showToast('Optimising embedded image(s) before saving…', 'success');
+      let lostOnSave = 0;
 
       for (const img of imgs) {
         try {
@@ -1614,7 +2345,12 @@
           img.src = url;
         } catch {
           img.remove(); // better to drop an oversized broken embed than fail the whole save
+          lostOnSave++;
         }
+      }
+      if (lostOnSave) {
+        alert((lostOnSave === 1 ? '1 picture' : lostOnSave + ' pictures') + ' could not be uploaded, so the article will be ' +
+              'saved without it.\n\nPlease add the picture again with the picture button in the toolbar.');
       }
       return div.innerHTML;
     }
@@ -1631,7 +2367,9 @@
     }
 
     // ── Submit post (create or update) ────────────────────────────────
+    let submitting = false;
     async function submitPost(publish) {
+      if (submitting) return;
       const title    = document.getElementById('postTitle').value.trim();
       const date     = document.getElementById('postDate').value;
       const category = document.getElementById('postCategory').value;
@@ -1645,8 +2383,23 @@
       if (!excerpt)                            { showToast('Please add a short excerpt.', 'error'); return; }
       if (quill.getText().trim().length < 30)  { showToast('Post content is too short.',  'error'); return; }
 
+      submitting = true;
+      const idsBefore = new Set(allPosts.map(p => p.id));
+      document.getElementById('btnDraft').disabled = document.getElementById('btnPublish').disabled =
+        document.getElementById('btnPreview').disabled = true;
+
       content = await sanitizeContentImages(content);
       quill.root.innerHTML = content;
+
+      // The details saved with the article: related books, Google title and description, update date
+      const wasPublished = !!editingId && (getPost(editingId) || {}).published === 'YES';
+      const meta = {
+        books: getBooks(),
+        seoTitle: document.getElementById('postSeoTitle').value.trim(),
+        seoDescription: document.getElementById('postSeoDesc').value.trim(),
+      };
+      if (editingMeta.updated) meta.updated = editingMeta.updated;
+      if (wasPublished && publish) meta.updated = localDateISO();
 
       // Snapshot the current version before overwriting it so Nyema can revert
       if (editingId) {
@@ -1673,7 +2426,8 @@
       const payload = {
         action:    editingId ? 'update' : 'create',
         id:        editingId || undefined,
-        title, category, excerpt, content,
+        title, category, excerpt,
+        content:   content + metaNote(meta),
         date:      isoToDisplay(date),
         imageUrl:  image,
         published: publish ? 'YES' : 'NO'
@@ -1684,6 +2438,7 @@
         clearTimeout(slowNotice);
         btnD.disabled = btnP.disabled = btnPv.disabled = false;
         activeBtn.innerHTML = activeOrigHTML;
+        submitting = false;
         showToast(
           `Your post's ${oversizedField} is too long to save (Google Sheets has a 48,000-character limit per field). ` +
           (oversizedField === 'content' ? 'This is usually caused by an image stuck inside the writing area — click on it and remove it, then try again.' : 'Please shorten it and try again.'),
@@ -1706,12 +2461,15 @@
 
         let data;
         try { data = await res.json(); } catch {
+          // An unreadable reply on a new post: it may still have been saved, so look for it first
+          if (payload.action === 'create' && await findCreatedPost(title, idsBefore)) { await finishSlowSave(publish); return; }
           showToast('The server sent back something unexpected. Your post was NOT saved — please try again.', 'error');
           return;
         }
 
         if (data.status === 'success') {
-          clearAutoSave();
+          await clearDraft(draftKey);
+          stopTracking();
           showToast(
             publish
               ? (editingId ? '✓ Post updated and published.' : 'Post published! It\'s now live on your website.')
@@ -1721,11 +2479,20 @@
           await loadPosts();
           showView('viewList');
           editingId = null;
+        } else if (payload.action === 'create' && await findCreatedPost(title, idsBefore)) {
+          // The sheet was slow to reply but the post was created: no second copy
+          await finishSlowSave(publish);
         } else {
           showToast(data.message ? ('Not saved: ' + data.message) : 'Something went wrong. Your post was NOT saved — please try again.', 'error');
         }
 
       } catch(err) {
+        // A slow save may still have gone through. Look for it before reporting a problem,
+        // so saving again can never create the same post twice.
+        if (payload.action === 'create' && (err.name === 'AbortError' || navigator.onLine)) {
+          showToast('The connection is slow. Checking whether your post was saved…', 'success');
+          if (await findCreatedPost(title, idsBefore)) { await finishSlowSave(publish); return; }
+        }
         if (err.name === 'AbortError') {
           showToast('This is taking too long to respond. Your post may NOT have saved — please check and try again.', 'error');
         } else if (!navigator.onLine) {
@@ -1738,6 +2505,7 @@
         clearTimeout(abortTimer);
         btnD.disabled = btnP.disabled = btnPv.disabled = false;
         activeBtn.innerHTML = activeOrigHTML;
+        submitting = false;
       }
     }
 
@@ -1855,7 +2623,9 @@
     // ── Reset form ────────────────────────────────────────────────────
     function resetForm() {
       document.getElementById('postTitle').value    = '';
-      document.getElementById('postCategory').value = '';
+      setCategory('');
+      setBooks([]);
+      setSeoFields('', '');
       document.getElementById('postDateHint').textContent = '';
       excerptEl.value = '';
       counterEl.textContent = '0 / 220';
@@ -1874,81 +2644,379 @@
     }
 
     document.getElementById('btnReset').addEventListener('click', () => {
-      if (confirm('Clear all fields?')) { resetForm(); clearAutoSave(); }
+      if (confirm('Clear all fields?')) { resetForm(); clearDraft(draftKey); lastSavedJson = draftJson(currentDraft()); }
     });
 
-    // ── Auto-save ─────────────────────────────────────────────────────
+    // ── Categories ────────────────────────────────────────────────────
+    // The usual categories, plus any already used on her articles, plus any she adds while writing
+    const DEFAULT_CATEGORIES = ['Autism', 'Pregnancy', 'Nutrition', 'Natural Health', 'Child Health', 'Research', 'General'];
+    let addedCategories = [];
+
+    function allCategories() {
+      const seen = new Set();
+      const out  = [];
+      [...DEFAULT_CATEGORIES, ...allPosts.map(p => (p.category || '').trim()), ...addedCategories].forEach(c => {
+        if (c && !seen.has(c.toLowerCase())) { seen.add(c.toLowerCase()); out.push(c); }
+      });
+      return out;
+    }
+
+    function refreshCategoryLists() {
+      const cats = allCategories();
+      const options = cats.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('');
+      const sel = document.getElementById('postCategory');
+      const current = sel.value;
+      sel.innerHTML = '<option value="">Select a category</option>' + options +
+        '<option value="__new">+ Add a new category…</option>';
+      sel.value = cats.includes(current) ? current : '';
+      sel.dataset.prev = sel.value;
+      const filter = document.getElementById('filterCat');
+      const filterCurrent = filter.value;
+      filter.innerHTML = '<option value="">All Categories</option>' + options;
+      filter.value = cats.includes(filterCurrent) ? filterCurrent : '';
+    }
+
+    function setCategory(value) {
+      value = (value || '').trim();
+      if (value && !allCategories().some(c => c.toLowerCase() === value.toLowerCase())) addedCategories.push(value);
+      refreshCategoryLists();
+      const match = allCategories().find(c => c.toLowerCase() === value.toLowerCase()) || '';
+      const sel = document.getElementById('postCategory');
+      sel.value = match;
+      sel.dataset.prev = match;
+    }
+
+    function categoryValue() {
+      const v = document.getElementById('postCategory').value;
+      return v === '__new' ? '' : v;
+    }
+
+    document.getElementById('postCategory').addEventListener('change', e => {
+      const sel = e.target;
+      if (sel.value !== '__new') { sel.dataset.prev = sel.value; markDirty(); return; }
+      const name = (prompt('Name of the new category:') || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+      if (!name) { sel.value = sel.dataset.prev || ''; return; }
+      setCategory(name);
+      showToast('Category "' + name + '" added. It will appear on your Blog page once an article in it is published.', 'success');
+      markDirty();
+    });
+
+    // ── Related books ─────────────────────────────────────────────────
+    const BOOK_CHOICES = [
+      { slug: 'planning-parenthood-in-the-age-of-autism',  title: 'Planning Parenthood in the Age of Autism' },
+      { slug: 'treat-your-childs-ear-infections-yourself', title: "Treat Your Child's Ear Infections Yourself" },
+      { slug: 'treat-your-child-yourself',                 title: 'Treat Your Child Yourself' },
+      { slug: 'good-news-for-people-with-bad-news',        title: 'Good News for People with Bad News' },
+    ];
+    let bookDefaults = {};   // book boxes already agreed for published articles, by post ID
+    let editingMeta  = {};   // details saved with the post being edited
+
+    document.getElementById('bookPicker').innerHTML = BOOK_CHOICES.map(b =>
+      `<label class="bookOption"><input type="checkbox" value="${b.slug}"><span>${escHtml(b.title)}</span></label>`
+    ).join('');
+    document.getElementById('bookPicker').addEventListener('change', markDirty);
+
+    function getBooks() {
+      return Array.from(document.querySelectorAll('#bookPicker input:checked')).map(i => i.value);
+    }
+    function setBooks(list) {
+      document.querySelectorAll('#bookPicker input').forEach(i => { i.checked = (list || []).includes(i.value); });
+    }
+
+    async function loadBookDefaults() {
+      try {
+        const res = await fetch('editorData.php?action=books');
+        if (res.ok) bookDefaults = (await res.json()).defaults || {};
+      } catch {}
+    }
+
+    // ── Google title and description ──────────────────────────────────
+    const seoTitleEl = document.getElementById('postSeoTitle');
+    const seoDescEl  = document.getElementById('postSeoDesc');
+
+    function updateSeoCounters() {
+      const t = seoTitleEl.value.length, d = seoDescEl.value.length;
+      const tc = document.getElementById('seoTitleCounter'), dc = document.getElementById('seoDescCounter');
+      tc.textContent = `${t} / about 60 characters` + (t > 60 ? ' (Google may shorten it)' : '');
+      dc.textContent = `${d} / about 155 characters` + (d > 160 ? ' (Google may shorten it)' : '');
+      tc.className = 'seoCounter' + (t > 60 ? ' warn' : '');
+      dc.className = 'seoCounter' + (d > 160 ? ' warn' : '');
+    }
+    function setSeoFields(title, desc) {
+      seoTitleEl.value = title || '';
+      seoDescEl.value  = desc  || '';
+      updateSeoCounters();
+    }
+    [seoTitleEl, seoDescEl].forEach(el => el.addEventListener('input', () => { updateSeoCounters(); markDirty(); }));
+
+    // ── Details note saved at the end of the article text ─────────────
+    // The website reads it and removes it before showing the article.
+    const META_RE = /<!--nh-meta (\{[\s\S]*\})-->\s*$/;
+    function splitMeta(html) {
+      html = html || '';
+      const m = html.match(META_RE);
+      if (!m) return { content: html, meta: null };
+      try { return { content: html.slice(0, m.index).replace(/\s+$/, ''), meta: JSON.parse(m[1]) }; }
+      catch { return { content: html, meta: null }; }
+    }
+    function metaNote(meta) {
+      // "-", "<" and ">" are written as codes so the note can never end early
+      const json = JSON.stringify(meta).replace(/-/g, '\\u002d').replace(/</g, '\\u003c').replace(/>/g, '\\u003e');
+      return '<!--nh-meta ' + json + '-->';
+    }
+
+    // ── Automatic saving ──────────────────────────────────────────────
+    // Writing is saved to the server a few seconds after each change, and a copy is kept in this
+    // browser, so nothing is lost if the page closes, the connection drops or the sign-in expires.
+    // Publishing, or saving as a draft in the post list, still happens only with those buttons.
     const AUTOSAVE_KEY = 'nh_autosave_draft';
+    let draftKey        = 'new';
+    let lastSavedJson   = '';
+    let autoSaveTimer   = null;
+    let autoSaving      = false;
+    let editorReady     = false;   // false while a post is being loaded into the editor
+    let pendingRecovery = null;
 
-    function autoSaveSnapshot() {
-      const title   = document.getElementById('postTitle').value.trim();
-      const content = quill.getText().trim();
-      if (!title && !content) return;
-      const snapshot = {
-        title:    document.getElementById('postTitle').value,
-        date:     document.getElementById('postDate').value,
-        category: document.getElementById('postCategory').value,
-        excerpt:  excerptEl.value,
-        content:  quill.root.innerHTML,
-        imageUrl: document.getElementById('postImage').value,
-        editingId: editingId,
-        savedAt:  Date.now()
+    function currentDraft() {
+      return {
+        title:          document.getElementById('postTitle').value,
+        date:           document.getElementById('postDate').value,
+        category:       categoryValue(),
+        excerpt:        excerptEl.value,
+        content:        quill.root.innerHTML,
+        imageUrl:       document.getElementById('postImage').value,
+        books:          getBooks(),
+        seoTitle:       seoTitleEl.value,
+        seoDescription: seoDescEl.value,
+        editingId:      editingId || '',
       };
-      localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(snapshot));
-      const t = new Date().toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit' });
-      document.getElementById('autoSaveStatus').textContent = 'Draft auto-saved at ' + t;
+    }
+    function normaliseDraft(d) {
+      return {
+        title: d.title || '', date: d.date || '', category: d.category || '', excerpt: d.excerpt || '',
+        content: d.content || '', imageUrl: d.imageUrl || '', books: Array.isArray(d.books) ? d.books : [],
+        seoTitle: d.seoTitle || '', seoDescription: d.seoDescription || '', editingId: d.editingId || '',
+      };
+    }
+    function draftJson(d) { return JSON.stringify(normaliseDraft(d)); }
+    function hasWriting(d) { return (d.title || '').trim() !== '' || quill.getText().trim() !== ''; }
+
+    function setSaveStatus(state, text) {
+      document.getElementById('autoSaveBar').className = 'autoSaveBar' + (state ? ' ' + state : '');
+      document.getElementById('autoSaveStatus').textContent = text;
+    }
+    function whenLabel(ms) {
+      const d = new Date(ms), now = new Date();
+      const time = d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' });
+      if (d.toDateString() === now.toDateString()) return 'today at ' + time;
+      return d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }) + ' at ' + time;
+    }
+    function keepLocalCopy(d) {
+      try { localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({ ...d, key: draftKey, savedAt: Date.now() })); } catch {}
+    }
+    function readLocalCopy() {
+      try { return JSON.parse(localStorage.getItem(AUTOSAVE_KEY) || 'null'); } catch { return null; }
     }
 
-    function clearAutoSave() {
-      localStorage.removeItem(AUTOSAVE_KEY);
-      document.getElementById('autoSaveStatus').textContent = '';
-      document.getElementById('btnRestoreDraft').style.display = 'none';
+    function markDirty() {
+      if (!editorReady) return;
+      clearTimeout(autoSaveTimer);
+      setSaveStatus('pending', 'Changes not saved yet…');
+      autoSaveTimer = setTimeout(autoSaveNow, 3000);
     }
 
+    async function autoSaveNow() {
+      clearTimeout(autoSaveTimer);
+      if (!editorReady || autoSaving) return;
+      const d = currentDraft();
+      const json = draftJson(d);
+      if (json === lastSavedJson) { if (hasWriting(d)) setSaveStatus('saved', 'All changes saved'); return; }
+      if (!hasWriting(d)) { setSaveStatus('', ''); return; }
+      const key = draftKey;
+      keepLocalCopy(d);
+      autoSaving = true;
+      setSaveStatus('pending', 'Saving…');
+      try {
+        const res = await fetch('editorData.php', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'draft_save', key, draft: d })
+        });
+        if (res.status === 401) {
+          setSaveStatus('problem', 'Your sign-in has expired. Your writing is kept on this computer. Please sign in again.');
+          handleSessionExpiry();
+          return;
+        }
+        if ((await res.json()).status !== 'success') throw new Error('not stored');
+        if (key === draftKey) lastSavedJson = json;
+        setSaveStatus('saved', 'All changes saved automatically at ' + whenLabel(Date.now()).replace('today at ', ''));
+      } catch {
+        setSaveStatus('problem', 'No connection right now. Your writing is kept on this computer and will be saved when the connection is back.');
+      } finally {
+        autoSaving = false;
+        if (editorReady && draftJson(currentDraft()) !== lastSavedJson) markDirty();
+      }
+    }
+
+    function clearDraft(key) {
+      const local = readLocalCopy();
+      if (local && local.key === key) localStorage.removeItem(AUTOSAVE_KEY);
+      return fetch('editorData.php', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'draft_clear', key })
+      }).catch(() => {});
+    }
+
+    // The editor has just been filled with a post (or emptied for a new one): this is the starting point
+    function startTracking(key, recover) {
+      quill.update('silent');   // let the editor finish taking in the loaded text first
+      draftKey = key;
+      lastSavedJson = draftJson(currentDraft());
+      editorReady = true;
+      setSaveStatus('', '');
+      checkForUnsavedWriting(key, recover);
+    }
+    function stopTracking() {
+      editorReady = false;
+      clearTimeout(autoSaveTimer);
+      pendingRecovery = null;
+      document.getElementById('draftRecoveryBanner').hidden = true;
+    }
+
+    async function checkForUnsavedWriting(key, recover) {
+      let server = null;
+      try {
+        const res = await fetch('editorData.php?action=draft_get&key=' + encodeURIComponent(key));
+        if (res.ok) server = (await res.json()).draft;
+      } catch {}
+      const local = readLocalCopy();
+      const localDraft = local && local.key === key ? { ...local, savedAt: Math.floor(local.savedAt / 1000) } : null;
+      const found = [server, localDraft].filter(Boolean).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0))[0];
+      if (!found || key !== draftKey || !editorReady) return;
+      if (draftJson(found) === lastSavedJson) return;
+      pendingRecovery = found;
+      if (recover) { recoverDraft(); return; }
+      document.getElementById('draftRecoveryAge').textContent = '(saved automatically ' + whenLabel(found.savedAt * 1000) + ')';
+      document.getElementById('draftRecoveryBanner').hidden = false;
+    }
+
+    function recoverDraft() {
+      const d = pendingRecovery;
+      if (!d) return;
+      editorReady = false;
+      document.getElementById('postTitle').value = d.title || '';
+      document.getElementById('postDate').value  = d.date  || document.getElementById('postDate').value;
+      setCategory(d.category);
+      excerptEl.value = d.excerpt || '';
+      counterEl.textContent = `${excerptEl.value.length} / 220`;
+      quill.root.innerHTML = d.content || '';
+      if (d.imageUrl) {
+        document.getElementById('postImage').value = d.imageUrl;
+        showImagePreview(d.imageUrl);
+      } else {
+        clearImageUpload();
+      }
+      setBooks(d.books || []);
+      setSeoFields(d.seoTitle, d.seoDescription);
+      pendingRecovery = null;
+      document.getElementById('draftRecoveryBanner').hidden = true;
+      quill.update('silent');
+      lastSavedJson = draftJson(currentDraft());
+      editorReady = true;
+      setSaveStatus('saved', 'Your unsaved writing is back. Click Publish or Save as Draft when you’re ready.');
+    }
+
+    document.getElementById('btnRecoverDraft').addEventListener('click', recoverDraft);
+    document.getElementById('btnDiscardDraft').addEventListener('click', () => {
+      if (!confirm('Discard the unsaved writing for this post? This cannot be undone.')) return;
+      clearDraft(draftKey);
+      pendingRecovery = null;
+      document.getElementById('draftRecoveryBanner').hidden = true;
+    });
+
+    // Unsaved writing listed above the posts, to continue from any computer
+    async function showUnsavedList() {
+      const box = document.getElementById('unsavedList');
+      let drafts = [];
+      try {
+        const res = await fetch('editorData.php?action=draft_list');
+        if (res.ok) drafts = (await res.json()).drafts || [];
+      } catch {}
+      const local = readLocalCopy();
+      if (local && local.key && !drafts.some(d => d.key === local.key && d.savedAt * 1000 >= local.savedAt - 2000)) {
+        drafts = drafts.filter(d => d.key !== local.key);
+        drafts.unshift({ key: local.key, title: local.title, savedAt: Math.floor(local.savedAt / 1000) });
+      }
+      // Writing for a post that has since been deleted is not offered
+      drafts = drafts.filter(d => d.key.startsWith('new') || getPost(d.key));
+      if (!drafts.length) { box.hidden = true; box.innerHTML = ''; return; }
+      box.innerHTML = drafts.map(d => `
+        <div class="draftNotice">
+          <i class="ri-history-line draftNoticeIcon" aria-hidden="true"></i>
+          <div class="draftNoticeText">
+            <strong>Unsaved writing: ${escHtml(d.title || 'Untitled post')}</strong>
+            <div>Saved automatically ${escHtml(whenLabel(d.savedAt * 1000))}. ${d.key.startsWith('new')
+              ? 'This post has not been published or saved as a draft yet.'
+              : 'These changes have not been applied to the post yet.'}</div>
+          </div>
+          <div class="draftNoticeActions">
+            <button type="button" class="draftNoticeBtn" data-key="${escHtml(d.key)}"><i class="ri-edit-line"></i> Continue writing</button>
+          </div>
+        </div>`).join('');
+      box.hidden = false;
+      box.querySelectorAll('[data-key]').forEach(btn => btn.addEventListener('click', () => {
+        const key = btn.dataset.key;
+        if (key.startsWith('new')) openEditor(null, { key, recover: true });
+        else openEditor(getPost(key), { recover: true });
+      }));
+    }
+
+    // Everything she types, picks or changes counts as a change
+    quill.on('text-change', (delta, old, source) => { if (source === 'user') markDirty(); });
+    document.getElementById('postTitle').addEventListener('input', markDirty);
+    document.getElementById('postDate').addEventListener('change', markDirty);
+    excerptEl.addEventListener('input', markDirty);
+
+    // Safety net: catches changes without a typing event (such as a new cover image)
+    setInterval(() => { if (editorReady && draftJson(currentDraft()) !== lastSavedJson) autoSaveNow(); }, 20000);
+
+    // Leaving the page, switching tabs or closing the laptop: save straight away
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'hidden' || !editorReady) return;
+      const d = currentDraft();
+      if (draftJson(d) === lastSavedJson || !hasWriting(d)) return;
+      keepLocalCopy(d);
+      navigator.sendBeacon('editorData.php',
+        new Blob([JSON.stringify({ action: 'draft_save', key: draftKey, draft: d })], { type: 'application/json' }));
+    });
+
+    // After signing in
     function startAutoSave() {
-      document.getElementById('autoSaveBar').style.display = 'flex';
-      const saved = localStorage.getItem(AUTOSAVE_KEY);
-      if (saved) {
+      loadBookDefaults();
+    }
+
+    // A slow "create" may still have gone through: look for the new post before reporting a problem
+    async function findCreatedPost(title, idsBefore) {
+      for (const wait of [3000, 8000, 15000]) {
+        await new Promise(r => setTimeout(r, wait));
         try {
-          const s = JSON.parse(saved);
-          const mins = Math.round((Date.now() - s.savedAt) / 60000);
-          const hrs  = Math.floor(mins / 60);
-          const label = mins < 1 ? 'just now'
-            : hrs >= 1 ? hrs + ' hour' + (hrs > 1 ? 's' : '') + ' ago'
-            : mins + ' minute' + (mins > 1 ? 's' : '') + ' ago';
-          document.getElementById('draftRecoveryAge').textContent = '— saved ' + label;
-          document.getElementById('draftRecoveryBanner').style.display = 'flex';
-          document.getElementById('autoSaveStatus').textContent = 'Unsaved draft found';
+          const res = await fetch('proxy.php', { method: 'GET' });
+          if (!res.ok) continue;
+          const posts = (await res.json()).posts || [];
+          const match = posts.find(p => !idsBefore.has(p.id) && (p.title || '').trim() === title);
+          if (match) return match;
         } catch {}
       }
-      setInterval(autoSaveSnapshot, 30000);
+      return null;
     }
 
-    function restoreDraft() {
-      const saved = localStorage.getItem(AUTOSAVE_KEY);
-      if (!saved) return;
-      try {
-        const s = JSON.parse(saved);
-        editingId = s.editingId || null;
-        document.getElementById('postTitle').value    = s.title    || '';
-        document.getElementById('postDate').value     = s.date     || '';
-        document.getElementById('postCategory').value = s.category || '';
-        excerptEl.value = s.excerpt || '';
-        counterEl.textContent = `${excerptEl.value.length} / 220`;
-        quill.root.innerHTML = s.content || '';
-        if (s.imageUrl) {
-          document.getElementById('postImage').value = s.imageUrl;
-          showImagePreview(s.imageUrl);
-        }
-        document.getElementById('draftRecoveryBanner').style.display = 'none';
-        document.getElementById('autoSaveStatus').textContent = 'Draft restored.';
-        showToast('Draft restored — review and publish when ready.', 'success');
-      } catch { showToast('Could not restore draft.', 'error'); }
-    }
-
-    function discardDraft() {
-      clearAutoSave();
-      document.getElementById('draftRecoveryBanner').style.display = 'none';
+    async function finishSlowSave(publish) {
+      await clearDraft(draftKey);
+      stopTracking();
+      showToast(publish ? 'Post published! It\'s now live on your website. (The connection was slow.)'
+                        : 'Saved as draft. (The connection was slow.)', 'success');
+      await loadPosts();
+      showView('viewList');
+      editingId = null;
     }
 
     // ── Image Upload ──────────────────────────────────────────────────
@@ -2010,9 +3078,57 @@
       imgUploadArea.classList.remove('uploading');
     }
 
+    // Pictures are made a sensible size before upload (longest side 2000 px), and formats such as
+    // iPhone photos (HEIC) are turned into JPG, so they load quickly on the website.
+    function decodePicture(file) {
+      if (window.createImageBitmap) {
+        return createImageBitmap(file).catch(() => decodeWithImage(file));
+      }
+      return decodeWithImage(file);
+    }
+    function decodeWithImage(file) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload  = () => { URL.revokeObjectURL(url); resolve(img); };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Picture could not be read')); };
+        img.src = url;
+      });
+    }
+    async function preparePicture(file) {
+      const usable = ['image/jpeg', 'image/png', 'image/webp'].includes(file.type);
+      if (file.type === 'image/gif' || (usable && file.size <= 1024 * 1024)) return file;
+      let pic;
+      try { pic = await decodePicture(file); } catch { return file; }
+      const w = pic.width, h = pic.height;
+      if (!w || !h) return file;
+      const scale  = Math.min(1, 2000 / Math.max(w, h));
+      const canvas = document.createElement('canvas');
+      canvas.width  = Math.round(w * scale);
+      canvas.height = Math.round(h * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(pic, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.85));
+      if (!blob || (usable && blob.size >= file.size)) return file;
+      return new File([blob], (file.name || 'picture').replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+    }
+
+    // A picture at a web address (for example one copied from Google Docs) stored by address
+    async function uploadUrlToImgBB(address) {
+      const form = new FormData();
+      form.append('image', address);
+      const res  = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, { method: 'POST', body: form });
+      const data = await res.json();
+      if (!data.success) throw new Error('Upload rejected');
+      return data.data.url;
+    }
+
     async function uploadToImgBB(file) {
+      file = await preparePicture(file);
       const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-      if (!allowed.includes(file.type)) throw new Error('Please upload a JPG, PNG or WebP image.');
+      if (!allowed.includes(file.type)) throw new Error('This picture could not be used. Please save it as a JPG or PNG and try again.');
       if (file.size > 10 * 1024 * 1024) throw new Error('Image must be under 10 MB.');
       if (IMGBB_API_KEY === 'YOUR_IMGBB_KEY_HERE') throw new Error('ImgBB API key not set — ask Elena to add it.');
 
@@ -2133,11 +3249,16 @@
       document.getElementById('editorSub').textContent =
         'Version from ' + formatSavedAt(snapshot.savedAt) + ' — save to confirm.';
 
+      stopTracking();
       document.getElementById('postTitle').value    = snapshot.title    || '';
-      document.getElementById('postCategory').value = snapshot.category || '';
+      setCategory(snapshot.category);
       excerptEl.value = snapshot.excerpt || '';
       counterEl.textContent = `${excerptEl.value.length} / 220`;
-      quill.root.innerHTML = snapshot.content || '';
+      const snapParts = splitMeta(snapshot.content);
+      quill.root.innerHTML = snapParts.content;
+      editingMeta = snapParts.meta || {};
+      setBooks(Array.isArray(editingMeta.books) ? editingMeta.books : (bookDefaults[historyTargetId] || []));
+      setSeoFields(editingMeta.seoTitle, editingMeta.seoDescription);
 
       // Restore original publish date (unlock so it can be submitted)
       editingOriginalDate = snapshot.date || '';
@@ -2157,6 +3278,10 @@
       showView('viewEditor');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       showToast('Version loaded. Review and click Save or Publish to confirm the restore.', 'success');
+      draftKey = historyTargetId;
+      lastSavedJson = '';
+      editorReady = true;
+      autoSaveNow();
     }
 
     document.getElementById('historyClose').addEventListener('click', () => {

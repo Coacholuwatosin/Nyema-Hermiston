@@ -159,6 +159,11 @@
   padding-left: var(--spaceMd);
 }
 
+/* One shade darker on the gold background so the small label stays easy to read */
+.aboutPreviewContent > .sectionLabel {
+  color: #4a539b;
+}
+
 .aboutPreviewContent .sectionTitle {
   margin-bottom: var(--spaceMd);
   margin-top: var(--spaceXs);
@@ -541,7 +546,7 @@
 .aboutTimelineDesc {
   font-family: var(--fontBody);
   font-size: var(--fontSizeSmall);
-  color: rgba(255, 255, 255, 0.80);
+  color: #fff;
   line-height: var(--lineHeightBody);
 }
 

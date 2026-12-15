@@ -437,6 +437,11 @@ body.hasCursor .cookieBannerDecline {
   transform: translateY(-2px);
 }
 
+.faqQuestionHeading {
+  margin: 0;
+  font: inherit;
+}
+
 .faqQuestion {
   width: 100%;
   display: flex;

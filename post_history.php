@@ -1,7 +1,7 @@
 <?php
 require __DIR__ . '/private/config.php';
 
-session_start();
+require __DIR__ . '/adminSession.php';
 header('Content-Type: application/json');
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
@@ -14,7 +14,8 @@ if (empty($_SESSION['admin_authed']) || (time() - ($_SESSION['admin_last'] ?? 0)
 $_SESSION['admin_last'] = time();
 
 $HISTORY_FILE = __DIR__ . '/private/post_history.json';
-$action       = $_POST['action'] ?? $_GET['action'] ?? '';
+$jsonBody     = json_decode(file_get_contents('php://input') ?: '', true) ?: [];
+$action       = $_POST['action'] ?? $_GET['action'] ?? ($jsonBody['action'] ?? '');
 $postId       = trim($_POST['id'] ?? $_GET['id'] ?? '');
 
 function loadHistory($file) {
@@ -35,7 +36,7 @@ if ($action === 'get_history') {
 
 // ── Save a snapshot (called before each edit is committed) ───────────────
 } elseif ($action === 'save_snapshot' && $_SERVER['REQUEST_METHOD'] === 'POST') {
-    $body = json_decode(file_get_contents('php://input'), true) ?? [];
+    $body = $jsonBody;
     $id   = trim($body['id'] ?? '');
     if (!$id) { echo json_encode(['status' => 'error', 'message' => 'No id']); exit; }
 

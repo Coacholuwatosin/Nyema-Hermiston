@@ -142,13 +142,96 @@
   }
 
   /* ===================================================
+     VISITOR STATISTICS (Google Analytics 4)
+     Loaded only after the visitor chooses "Accept All" in the cookie banner.
+     Leave the ID empty to keep statistics switched off.
+  =================================================== */
+  var GA_MEASUREMENT_ID = 'G-TGN5S6N8SV';
+
+  /* Amazon links for each book (the Karuna Publishing link sits beside one of these in each Buy menu) */
+  var BOOK_BY_LINK = {
+    'https://a.co/d/0dZMKSY9': 'Planning Parenthood in the Age of Autism',
+    'https://a.co/d/0h2G27pa': "Treat Your Child's Ear Infections Yourself",
+    'https://a.co/d/0eJ2OJzH': "Treat Your Child's Ear Infections Yourself",
+    'https://a.co/d/0d3mZlfU': 'Treat Your Child Yourself',
+    'https://a.co/d/01mxx0SD': 'Good News for People with Bad News'
+  };
+  var BOOK_BY_PAGE = {
+    'planning-parenthood-in-the-age-of-autism': 'Planning Parenthood in the Age of Autism',
+    'treat-your-childs-ear-infections-yourself': "Treat Your Child's Ear Infections Yourself",
+    'treat-your-child-yourself': 'Treat Your Child Yourself',
+    'good-news-for-people-with-bad-news': 'Good News for People with Bad News'
+  };
+
+  function loadAnalytics() {
+    if (!/^G-[A-Z0-9]+$/.test(GA_MEASUREMENT_ID) || window.nhAnalyticsLoaded) return;
+    window.nhAnalyticsLoaded = true;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag('consent', 'default', {
+      analytics_storage: 'granted',
+      ad_storage: 'denied',
+      ad_user_data: 'denied',
+      ad_personalization: 'denied'
+    });
+    window.gtag('js', new Date());
+    window.gtag('config', GA_MEASUREMENT_ID, {
+      allow_google_signals: false,
+      allow_ad_personalization_signals: false
+    });
+    var tag = document.createElement('script');
+    tag.async = true;
+    tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(GA_MEASUREMENT_ID);
+    document.head.appendChild(tag);
+  }
+
+  function shopFor(link) {
+    var host = link.hostname.replace(/^www\./, '');
+    if (host === 'a.co' || /(^|\.)amazon\.[a-z.]+$/.test(host)) return 'Amazon';
+    if (host === 'karunapublishing.com.au') return 'Karuna Publishing';
+    return '';
+  }
+
+  function bookFor(link) {
+    var href = link.href.replace(/\/$/, '');
+    if (BOOK_BY_LINK[href]) return BOOK_BY_LINK[href];
+    var menu = link.closest('.buyNowDropdown, .stickyBuyBar, .bookEntryActions');
+    if (menu) {
+      var others = menu.querySelectorAll('a[href]');
+      for (var i = 0; i < others.length; i++) {
+        var other = others[i].href.replace(/\/$/, '');
+        if (BOOK_BY_LINK[other]) return BOOK_BY_LINK[other];
+      }
+    }
+    var page = window.location.pathname.match(/\/book\/([a-z0-9-]+)/);
+    if (page && BOOK_BY_PAGE[page[1].replace(/\.html$/, '')]) return BOOK_BY_PAGE[page[1].replace(/\.html$/, '')];
+    return 'Not specific';
+  }
+
+  function initBuyClickStats() {
+    document.addEventListener('click', function (e) {
+      var link = e.target.closest ? e.target.closest('a[href]') : null;
+      if (!link || typeof window.gtag !== 'function') return;
+      var shop = shopFor(link);
+      if (!shop) return;
+      window.gtag('event', 'buy_click', {
+        book_title: bookFor(link),
+        shop: shop,
+        link_url: link.href
+      });
+    }, true);
+  }
+
+  /* ===================================================
      COOKIE CONSENT BANNER
   =================================================== */
   function initCookieBanner() {
     const banner = document.getElementById('cookieBanner');
     if (!banner) return;
 
-    if (localStorage.getItem('nhCookieConsent')) return;
+    var choice = localStorage.getItem('nhCookieConsent');
+    if (choice === 'accepted') loadAnalytics();
+    if (choice) return;
 
     setTimeout(function () {
       banner.classList.add('visible');
@@ -160,6 +243,7 @@
     function dismiss(value) {
       banner.classList.remove('visible');
       localStorage.setItem('nhCookieConsent', value);
+      if (value === 'accepted') loadAnalytics();
     }
 
     if (acceptBtn) acceptBtn.addEventListener('click', function () { dismiss('accepted'); });
@@ -220,9 +304,16 @@
       question.addEventListener('click', function () {
         const isOpen = item.classList.contains('open');
 
-        items.forEach(function (i) { i.classList.remove('open'); });
+        items.forEach(function (i) {
+          i.classList.remove('open');
+          var q = i.querySelector('.faqQuestion');
+          if (q) q.setAttribute('aria-expanded', 'false');
+        });
 
-        if (!isOpen) item.classList.add('open');
+        if (!isOpen) {
+          item.classList.add('open');
+          question.setAttribute('aria-expanded', 'true');
+        }
       });
     });
   }
@@ -423,6 +514,7 @@
     initParallax();
     initTypewriter();
     initLightbox();
+    initBuyClickStats();
     initCookieBanner();
     initStickyBuyBar();
     initFaq();

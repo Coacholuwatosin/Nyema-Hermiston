@@ -172,6 +172,17 @@
   line-height: 1;
 }
 
+.heroHeadlineName {
+  display: block;
+  font-family: var(--fontBody);
+  font-size: var(--fontSizeCredential);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  color: var(--colorPrimary);
+  margin-bottom: var(--spaceSm);
+}
+
 .heroHeadlineItalic {
   display: block;
   font-family: var(--fontDisplay);
@@ -839,4 +850,236 @@ body.hasCursor .heroAllBooks { cursor: none; }
   text-transform: uppercase;
   color: var(--colorTextOnLight);
   opacity: 0.45;
+}
+
+/* ===================================================
+   HERO REFRESH — December 2026
+   Softer glass surfaces, steadier spacing, pill buttons.
+   Same colours, text and layout; remove this block to return to the previous look.
+   =================================================== */
+
+/* Background: soft colour wash, dot grid fades out toward the edges */
+.heroSection {
+  background:
+    radial-gradient(60% 55% at 85% 35%, rgba(88, 98, 163, 0.14) 0%, transparent 70%),
+    radial-gradient(45% 40% at 5% 0%, rgba(255, 236, 150, 0.45) 0%, transparent 70%),
+    radial-gradient(40% 35% at 40% 100%, rgba(88, 98, 163, 0.07) 0%, transparent 70%),
+    #fbfbfe;
+}
+
+.heroSection::before {
+  background-image: radial-gradient(circle, rgba(88, 98, 163, 0.10) 1px, transparent 1px);
+  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, #000 20%, transparent 85%);
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, #000 20%, transparent 85%);
+}
+
+/* The thin vertical accent lines cut through the middle of the layout */
+.heroSection .heroGeomLine1,
+.heroSection .heroGeomLine3 {
+  display: none;
+}
+
+/* Credentials: one glass capsule with a gold dot */
+.heroCredentialPills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0.55rem 1.1rem 0.55rem 0.9rem;
+  font-family: var(--fontBody);
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #1e2140;
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 100px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 6px 24px rgba(88, 98, 163, 0.10), 0 1px 0 rgba(255, 255, 255, 0.95) inset;
+}
+
+.heroCredentialPills::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin-right: 0.35rem;
+  border-radius: 50%;
+  background: var(--colorSecondary);
+  box-shadow: 0 0 0 4px rgba(255, 236, 150, 0.45);
+  flex-shrink: 0;
+}
+
+.heroSection .heroLabelLine {
+  display: none;
+}
+
+/* Headline: gradient "YOU" with a gold-to-blue underline */
+.heroSection .heroHeadlineBold {
+  background: linear-gradient(120deg, #3f478a 0%, var(--colorPrimary) 45%, #8a93d8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.heroSection .heroHeadlineBold::after {
+  height: 4px;
+  background: linear-gradient(90deg, var(--colorSecondary) 0%, var(--colorPrimary) 35%, rgba(88, 98, 163, 0.08) 100%);
+}
+
+/* Reserve room for the typed sentence so the buttons do not jump while it types */
+.heroSection .heroSubheadingWrap {
+  min-height: calc(1.75em * 3);
+  margin-bottom: var(--spaceMd);
+}
+
+/* Buttons: rounded pills with a soft glow */
+.heroCtas .btnPrimary,
+.heroCtas .btnSecondary {
+  border-radius: 100px;
+}
+
+.heroCtas .btnPrimary {
+  background: linear-gradient(135deg, #6a74bd 0%, var(--colorPrimary) 55%, #474f8f 100%);
+  box-shadow: 0 10px 26px rgba(88, 98, 163, 0.28), 0 1px 0 rgba(255, 255, 255, 0.25) inset;
+}
+
+.heroCtas .btnPrimary::after {
+  content: '\2192';
+  display: inline-block;
+  margin-left: 0.6rem;
+  transition: transform 0.3s ease;
+}
+
+.heroCtas .btnPrimary:hover {
+  background: linear-gradient(135deg, #6a74bd 0%, var(--colorPrimary) 55%, #474f8f 100%);
+  box-shadow: 0 14px 34px rgba(88, 98, 163, 0.38);
+}
+
+.heroCtas .btnPrimary:hover::after {
+  transform: translateX(4px);
+}
+
+.heroCtas .btnSecondary,
+.heroCtas .shareBtn {
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(88, 98, 163, 0.30);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.heroCtas .btnSecondary:hover,
+.heroCtas .shareBtn:hover {
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 8px 22px rgba(88, 98, 163, 0.16);
+}
+
+/* Stats: frosted glass cards */
+.heroSection .heroStat {
+  background: rgba(255, 255, 255, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 18px;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 12px 32px rgba(88, 98, 163, 0.09), 0 1px 0 rgba(255, 255, 255, 0.95) inset;
+  position: relative;
+  overflow: hidden;
+}
+
+.heroSection .heroStats .heroStat:first-child,
+.heroSection .heroStatBooks {
+  border-top: 1px solid rgba(255, 255, 255, 0.9);
+}
+
+.heroSection .heroStat::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 18px;
+  right: 18px;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--colorPrimary);
+  opacity: 0.85;
+}
+
+.heroSection .heroStats .heroStat:first-child::before {
+  background: var(--colorSecondary);
+}
+
+.heroSection .heroStatNumber {
+  background: linear-gradient(135deg, #3f478a 0%, #7880c8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Book: frosted disc behind the cover */
+.heroSection .heroBookGlow {
+  inset: 6%;
+  background:
+    radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.35) 45%, rgba(88, 98, 163, 0.10) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 30px 80px rgba(88, 98, 163, 0.16), 0 1px 0 rgba(255, 255, 255, 0.95) inset;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.heroBookLabelBadge {
+  background: linear-gradient(135deg, #6a74bd 0%, var(--colorPrimary) 60%, #474f8f 100%);
+  box-shadow: 0 10px 26px rgba(88, 98, 163, 0.30);
+  padding: 8px 18px;
+}
+
+.heroSection .heroBadge {
+  background: rgba(255, 255, 255, 0.66);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: 0 14px 36px rgba(88, 98, 163, 0.16), 0 1px 0 rgba(255, 255, 255, 1) inset;
+}
+
+.heroSection .heroBadgeIcon {
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(255, 236, 150, 0.55);
+  color: #b38900;
+  font-size: 0.95rem;
+}
+
+@media (max-width: 992px) {
+  .heroSection .heroSubheadingWrap {
+    min-height: calc(1.75em * 4);
+  }
+}
+
+@media (max-width: 576px) {
+  .heroCredentialPills {
+    font-size: 0.8rem;
+    padding: 0.5rem 0.9rem;
+  }
+
+  .heroCredentialPills::before {
+    display: none;
+  }
+
+  .heroSection .heroStat {
+    padding: 16px 12px;
+    border-radius: 14px;
+  }
+
+  .heroSection .heroStat::before {
+    left: 12px;
+    right: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heroCtas .btnPrimary::after {
+    transition: none;
+  }
 }

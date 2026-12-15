@@ -1,5 +1,12 @@
 User-agent: *
 Allow: /
+Disallow: /blog-admin
 Disallow: /blog-admin.html
+Disallow: /blog-post.php
+Disallow: /auth.php
+Disallow: /proxy.php
+Disallow: /post_history.php
+Disallow: /ip_access.php
+Disallow: /private/
 
 Sitemap: https://nyemahermiston.com.au/sitemap.xml

@@ -32,7 +32,9 @@
     cards.forEach((_, i) => {
       const dot = document.createElement('button');
       dot.className = 'reviewsDot' + (i === 0 ? ' active' : '');
+      dot.type = 'button';
       dot.setAttribute('aria-label', `Review ${i + 1}`);
+      if (i === 0) dot.setAttribute('aria-current', 'true');
       dot.addEventListener('click', () => { goTo(i); resetAutoPlay(); });
       dotsContainer.appendChild(dot);
     });
@@ -42,6 +44,7 @@
     if (!dotsContainer) return;
     dotsContainer.querySelectorAll('.reviewsDot').forEach((dot, i) => {
       dot.classList.toggle('active', i === currentIndex);
+      if (i === currentIndex) dot.setAttribute('aria-current', 'true'); else dot.removeAttribute('aria-current');
     });
   };
 

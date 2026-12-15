@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v3
+      - name: Compact styles and scripts, tag them with this version
+        run: bash .github/scripts/prepareAssets.sh "${GITHUB_SHA::8}"
       - name: Deploy via FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.4
         with:

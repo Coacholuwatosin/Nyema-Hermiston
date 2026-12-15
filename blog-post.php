@@ -1,91 +1,33 @@
 <?php
-define('SHEET_ID',  '1wj6hNhSy0Ip82YZnXBmHJp44xjzCVBQuafaXpPCB0OM');
-define('CACHE_TTL', 300);
-define('SITE_URL',  'https://nyemahermiston.com.au');
-
-function slugify($s) {
-    $s = mb_strtolower(trim($s), 'UTF-8');
-    $s = preg_replace('/[^a-z0-9\s-]/', '', $s);
-    $s = preg_replace('/[\s-]+/', '-', $s);
-    return trim($s, '-');
-}
-
-function parseGvizDate($raw) {
-    if (!$raw) return null;
-    if (preg_match('/Date\((\d+),(\d+),(\d+)\)/', $raw, $m))
-        return mktime(0, 0, 0, (int)$m[2] + 1, (int)$m[3], (int)$m[1]);
-    if (preg_match('/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/', $raw, $m))
-        return mktime(0, 0, 0, (int)$m[2], (int)$m[1], (int)$m[3]);
-    $t = strtotime($raw);
-    return $t ?: null;
-}
-
-function formatDate($ts) {
-    return $ts ? date('j F Y', $ts) : '';
-}
-
-function fetchPosts() {
-    $cacheFile = __DIR__ . '/private/blog_cache.json';
-    if (file_exists($cacheFile)) {
-        $c = json_decode(file_get_contents($cacheFile), true);
-        if ($c && isset($c['ts']) && (time() - $c['ts']) < CACHE_TTL)
-            return $c['posts'];
-    }
-
-    $url = 'https://docs.google.com/spreadsheets/d/' . SHEET_ID . '/gviz/tq?tqx=out:json';
-    $ch  = curl_init($url);
-    curl_setopt_array($ch, [
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_FOLLOWLOCATION => true,
-        CURLOPT_TIMEOUT        => 15,
-        CURLOPT_USERAGENT      => 'Mozilla/5.0',
-    ]);
-    $raw = curl_exec($ch);
-    curl_close($ch);
-    if (!$raw) return null;
-
-    if (!preg_match('/google\.visualization\.Query\.setResponse\(([\s\S]+?)\);?\s*$/', $raw, $m))
-        return null;
-    $json = json_decode($m[1], true);
-    if (!$json) return null;
-
-    $rows = $json['table']['rows'] ?? [];
-    $COL  = ['TITLE'=>0,'DATE'=>1,'CATEGORY'=>2,'EXCERPT'=>3,'CONTENT'=>4,'IMAGE'=>5,'PUBLISHED'=>6];
-
-    $posts = [];
-    foreach ($rows as $row) {
-        if (empty($row['c'])) continue;
-        $cell = function($i) use ($row) {
-            return isset($row['c'][$i]['v']) ? trim((string)$row['c'][$i]['v']) : '';
-        };
-        if (strtolower($cell($COL['PUBLISHED'])) !== 'yes') continue;
-        $title = $cell($COL['TITLE']);
-        if (!$title) continue;
-        $ts = parseGvizDate($cell($COL['DATE']));
-        $posts[] = [
-            'title'    => $title,
-            'slug'     => slugify($title),
-            'date'     => $ts,
-            'dateStr'  => formatDate($ts),
-            'category' => $cell($COL['CATEGORY']),
-            'excerpt'  => $cell($COL['EXCERPT']),
-            'content'  => $cell($COL['CONTENT']),
-            'image'    => $cell($COL['IMAGE']),
-        ];
-    }
-
-    usort($posts, fn($a, $b) => ($b['date'] ?? 0) - ($a['date'] ?? 0));
-    file_put_contents($cacheFile, json_encode(['ts' => time(), 'posts' => $posts]), LOCK_EX);
-    return $posts;
-}
+require __DIR__ . '/blogData.php';
 
 $requestedSlug = trim($_GET['slug'] ?? '');
-if (!$requestedSlug || !preg_match('/^[a-z0-9-]+$/', $requestedSlug)) {
-    header('Location: /blog', true, 302);
+
+// Earlier addresses of articles whose titles have since changed
+$RENAMED = [
+    'how-i-discovered-a-range-of-helpful-yet-unknown-therapies' => 'a-range-of-helpful-yet-unknown-therapies',
+];
+if (isset($RENAMED[$requestedSlug])) {
+    header('Location: /blog/' . $RENAMED[$requestedSlug], true, 301);
     exit;
 }
 
+function notFound() {
+    http_response_code(404);
+    readfile(__DIR__ . '/404.html');
+    exit;
+}
+
+if (!$requestedSlug || !preg_match('/^[a-z0-9-]+$/', $requestedSlug)) notFound();
+
 $posts = fetchPosts();
+if ($posts === null) {
+    // The article list could not be loaded at all: ask visitors and search engines to retry shortly
+    http_response_code(503);
+    header('Retry-After: 600');
+    readfile(__DIR__ . '/404.html');
+    exit;
+}
 $post  = null;
 if ($posts) {
     foreach ($posts as $p) {
@@ -93,33 +35,64 @@ if ($posts) {
     }
 }
 
-if (!$post) {
-    http_response_code(404);
-    header('Location: /blog', true, 302);
-    exit;
-}
+if (!$post) notFound();
 
 function esc($s) { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8'); }
 
-$ogTitle = $post['title'] . ' — Nyema Hermiston';
-$ogDesc  = $post['excerpt'] ?: 'An article by Nyema Hermiston — Registered Nurse, Naturopath, and Homeopath.';
-$ogImg   = $post['image'] ?: SITE_URL . '/assets/images/social%20sharing%20banner.png';
+$BOOKS = blogBooks();
+$relatedBooks = [];
+foreach (articleBookSlugs($post) as $bookSlug) {
+    if (isset($BOOKS[$bookSlug])) $relatedBooks[] = $BOOKS[$bookSlug] + ['slug' => $bookSlug];
+}
+
+// Up to three other articles on the same topic, newest first
+$relatedPosts = [];
+foreach ($posts as $p) {
+    if ($p['slug'] !== $post['slug'] && $p['category'] === $post['category']) $relatedPosts[] = $p;
+    if (count($relatedPosts) === 3) break;
+}
+// Top up with the most recent other articles so every page offers further reading
+foreach ($posts as $p) {
+    if (count($relatedPosts) >= 3) break;
+    if ($p['slug'] !== $post['slug'] && !in_array($p, $relatedPosts, true)) $relatedPosts[] = $p;
+}
+$sameTopic = $relatedPosts && count(array_filter($relatedPosts, fn($p) => $p['category'] === $post['category'])) === count($relatedPosts);
+$relatedHeading = $sameTopic ? 'More articles on ' . $post['category'] : 'More articles by Nyema';
+
+$meta    = $post['meta'] ?? [];
+$ogTitle = $post['title'] . ' | Nyema Hermiston';
+// Google shows about 60 characters of a title: long article titles go without the name suffix
+$pageTitle = trim((string)($meta['seoTitle'] ?? '')) ?: (mb_strlen($ogTitle) > 65 ? $post['title'] : $ogTitle);
+$ogDesc  = trim((string)($meta['seoDescription'] ?? '')) ?: $post['excerpt'] ?: 'An article by Nyema Hermiston, RN ND Adv Dip Hom BScHons.';
+// Google shows about 155 characters of a description: shorten a long excerpt at a word boundary
+$metaDesc = $ogDesc;
+if (mb_strlen($metaDesc) > 158) {
+    $cut = mb_substr($metaDesc, 0, 155);
+    $metaDesc = rtrim(preg_replace('/\s+\S*$/u', '', $cut), " ,;:-.") . '…';
+}
+$ogImg   = $post['image'] ?: SITE_URL . '/assets/images/nyema-hermiston-share.jpg';
 $ogUrl   = SITE_URL . '/blog/' . $post['slug'];
 ?><!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><?= esc($ogTitle) ?></title>
-  <meta name="description" content="<?= esc($ogDesc) ?>">
+  <title><?= esc($pageTitle) ?></title>
+  <meta name="description" content="<?= esc($metaDesc) ?>">
 
   <meta property="og:title"       content="<?= esc($ogTitle) ?>">
   <meta property="og:description" content="<?= esc($ogDesc) ?>">
   <meta property="og:image"       content="<?= esc($ogImg) ?>">
   <meta property="og:url"         content="<?= esc($ogUrl) ?>">
   <meta property="og:type"        content="article">
+  <meta property="og:site_name"   content="Nyema Hermiston">
+  <meta property="og:locale"      content="en_AU">
+  <meta property="og:image:alt"   content="<?= esc($post['title']) ?>">
   <?php if ($post['date']): ?>
   <meta property="article:published_time" content="<?= esc(date('c', $post['date'])) ?>">
+  <?php endif; ?>
+  <?php if (!empty($post['updated'])): ?>
+  <meta property="article:modified_time" content="<?= esc(date('c', $post['updated'])) ?>">
   <?php endif; ?>
 
   <meta name="twitter:card"        content="summary_large_image">
@@ -128,6 +101,44 @@ $ogUrl   = SITE_URL . '/blog/' . $post['slug'];
   <meta name="twitter:image"       content="<?= esc($ogImg) ?>">
 
   <link rel="canonical" href="<?= esc($ogUrl) ?>">
+  <!-- Structured Data -->
+  <?php
+  $articleSchema = [
+      '@context' => 'https://schema.org',
+      '@graph' => [
+          array_filter([
+              '@type' => 'BlogPosting',
+              '@id' => $ogUrl . '#article',
+              'headline' => $post['title'],
+              'description' => $post['excerpt'] ?: null,
+              'image' => $ogImg,
+              'datePublished' => $post['date'] ? date('c', $post['date']) : null,
+              'dateModified' => !empty($post['updated']) ? date('c', $post['updated']) : null,
+              'author' => [
+                  '@type' => 'Person',
+                  '@id' => SITE_URL . '/#person',
+                  'name' => 'Nyema Hermiston',
+                  'honorificSuffix' => 'RN ND Adv Dip Hom BScHons',
+                  'url' => SITE_URL . '/about',
+              ],
+              'publisher' => ['@id' => SITE_URL . '/#person'],
+              'mainEntityOfPage' => $ogUrl,
+              'isPartOf' => ['@id' => SITE_URL . '/blog#blog'],
+              'articleSection' => $post['category'] ?: null,
+              'inLanguage' => 'en-AU',
+          ]),
+          [
+              '@type' => 'BreadcrumbList',
+              'itemListElement' => [
+                  ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => SITE_URL . '/'],
+                  ['@type' => 'ListItem', 'position' => 2, 'name' => 'Blog', 'item' => SITE_URL . '/blog'],
+                  ['@type' => 'ListItem', 'position' => 3, 'name' => $post['title'], 'item' => $ogUrl],
+              ],
+          ],
+      ],
+  ];
+  ?>
+  <script type="application/ld+json"><?= json_encode($articleSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?></script>
 
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%230D0B2B'/><text x='16' y='23' text-anchor='middle' font-family='serif' font-weight='700' font-size='16' fill='%23C9952A'>NH</text></svg>">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/images/apple-touch-icon.png">
@@ -246,6 +257,28 @@ $ogUrl   = SITE_URL . '/blog/' . $post['slug'];
     }
     .postCoverPlaceholder i { font-size: 3rem; color: rgba(255,255,255,0.2); }
 
+    .postByline { margin-top: var(--spaceSm); font-size: var(--fontSizeSmall); color: rgba(255,255,255,0.75); letter-spacing: 0.02em; }
+    .postBylineName { color: var(--colorSecondary); text-decoration: none; font-weight: 600; }
+    .postBylineName:hover { text-decoration: underline; }
+    .postBook { display: grid; grid-template-columns: 120px 1fr; gap: var(--spaceMd); align-items: center; margin-top: var(--spaceLg); padding: var(--spaceMd); border-radius: 16px; background: rgba(88,98,163,0.06); border: 1px solid rgba(88,98,163,0.15); }
+    .postBook + .postBook { margin-top: var(--spaceSm); }
+    .postBookCover { width: 100%; height: auto; border-radius: 6px; box-shadow: 0 12px 28px rgba(88,98,163,0.18); }
+    .postBookLabel { display: block; font-size: var(--fontSizeCredential); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--colorPrimary); }
+    .postBookTitle { font-family: var(--fontDisplay); font-size: var(--fontSizeSubTitle); font-weight: 700; color: var(--colorTextOnLight); margin: var(--spaceXs) 0; }
+    .postBookBlurb { font-size: var(--fontSizeSmall); line-height: var(--lineHeightBody); color: var(--colorTextOnLight); margin-bottom: var(--spaceSm); }
+    .postAuthor { margin-top: var(--spaceMd); padding: var(--spaceMd); border-top: 1px solid rgba(88,98,163,0.15); border-bottom: 1px solid rgba(88,98,163,0.15); }
+    .postAuthorName { font-family: var(--fontDisplay); font-size: var(--fontSizeSubTitle); font-weight: 700; color: var(--colorTextOnLight); margin-top: var(--spaceXs); }
+    .postAuthorCredentials { font-size: var(--fontSizeCredential); color: var(--colorPrimary); letter-spacing: 0.04em; }
+    .postAuthorBio { font-size: var(--fontSizeSmall); line-height: var(--lineHeightBody); color: var(--colorTextOnLight); margin: var(--spaceXs) 0; }
+    .postAuthorLink { font-size: var(--fontSizeSmall); font-weight: 600; color: var(--colorPrimary); }
+    .postRelated { margin-top: var(--spaceMd); }
+    .postRelatedHeading { font-family: var(--fontDisplay); font-size: var(--fontSizeSubTitle); font-weight: 700; color: var(--colorTextOnLight); margin-bottom: var(--spaceXs); }
+    .postRelatedList { list-style: none; padding: 0; margin: 0; }
+    .postRelatedList li { padding: var(--spaceXs) 0; border-bottom: 1px solid rgba(88,98,163,0.10); }
+    .postRelatedLink { font-size: var(--fontSizeBody); font-weight: 600; color: var(--colorPrimary); text-decoration: none; }
+    .postRelatedLink:hover { text-decoration: underline; }
+    @media (max-width: 576px) { .postBook { grid-template-columns: 1fr; text-align: center; } .postBookCover { max-width: 140px; margin: 0 auto; } }
+
     .postContent {
       font-size: var(--fontSizeBody);
       color: var(--colorTextOnLight);
@@ -275,6 +308,18 @@ $ogUrl   = SITE_URL . '/blog/' . $post['slug'];
       transition: color 0.2s, border-color 0.2s;
     }
     .postContent a:hover { color: #3a4395; border-bottom-color: #5862a3; }
+
+    .postNotice {
+      margin-top: var(--spaceLg);
+      padding: var(--spaceSm) var(--spaceMd);
+      border-left: 3px solid rgba(88,98,163,0.35);
+      background: rgba(88,98,163,0.05);
+      border-radius: 0 8px 8px 0;
+      font-size: 0.88rem;
+      line-height: 1.7;
+      color: var(--colorTextOnLight);
+    }
+    .postNotice strong { color: #5862a3; font-weight: 600; }
 
     .postShare {
       margin-top: var(--spaceLg);
@@ -349,7 +394,6 @@ $ogUrl   = SITE_URL . '/blog/' . $post['slug'];
     }
   </style>
 
-  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
 </head>
 <body>
 
@@ -371,7 +415,7 @@ $ogUrl   = SITE_URL . '/blog/' . $post['slug'];
         <a href="/" class="navLogo" aria-label="Nyema Hermiston Home">
           <span class="navLogoText">
             <span class="navLogoName">Nyema Hermiston</span>
-            <span class="navLogoTagline">RN ND Adv Dip Hom, BScHons</span>
+            <span class="navLogoTagline">RN ND Adv Dip Hom BScHons</span>
           </span>
         </a>
         <ul class="navLinks" role="list">
@@ -424,8 +468,12 @@ $ogUrl   = SITE_URL . '/blog/' . $post['slug'];
           <?php if ($post['dateStr']): ?>
           <span class="postHeroDate"><?= esc($post['dateStr']) ?></span>
           <?php endif; ?>
+          <?php if (!empty($post['updatedStr'])): ?>
+          <span class="postHeroDate">Updated <?= esc($post['updatedStr']) ?></span>
+          <?php endif; ?>
         </div>
         <h1 class="postHeroTitle"><?= esc($post['title']) ?></h1>
+        <p class="postByline">By <a href="/about" class="postBylineName">Nyema Hermiston</a>, RN ND Adv Dip Hom BScHons</p>
         <span class="postHeroRule" aria-hidden="true"></span>
         <div class="postHeroShare">
           <button class="postHeroShareBtn" id="copyLinkBtnTop" aria-label="Copy link">
@@ -443,14 +491,16 @@ $ogUrl   = SITE_URL . '/blog/' . $post['slug'];
         <article class="postArticle" data-aos="fade-up">
 
           <?php if ($post['image']): ?>
-          <img src="<?= esc($post['image']) ?>" alt="" class="postCoverImg" loading="eager">
+          <img src="<?= esc(articleImage($post['image'], 1200)) ?>" alt="<?= esc($post['title']) ?>" class="postCoverImg" loading="eager" fetchpriority="high" onerror="this.onerror=null;this.src=<?= esc(json_encode($post['image'], JSON_UNESCAPED_SLASHES)) ?>">
           <?php else: ?>
           <div class="postCoverPlaceholder" aria-hidden="true">
             <i class="ri-article-line"></i>
           </div>
           <?php endif; ?>
 
-          <div class="postContent" id="postContent"></div>
+          <div class="postContent" id="postContent"><?= articleHtml($post['content']) ?></div>
+
+          <p class="postNotice"><strong>General information.</strong> This article shares research and Nyema's professional experience for general information. It is not a substitute for personal advice from a qualified health practitioner who knows you or your child.</p>
 
           <div class="postShare">
             <span class="postShareLabel">Share</span>
@@ -468,6 +518,37 @@ $ogUrl   = SITE_URL . '/blog/' . $post['slug'];
               <i class="ri-linkedin-fill" aria-hidden="true"></i> LinkedIn
             </a>
           </div>
+
+          <?php foreach ($relatedBooks as $i => $book): ?>
+          <aside class="postBook" aria-labelledby="postBookHeading<?= $i ?>">
+            <img src="<?= esc($book['cover']) ?>" width="<?= $book['width'] ?>" height="<?= $book['height'] ?>" alt="<?= esc($book['title']) ?> book cover" class="postBookCover" loading="lazy">
+            <div class="postBookBody">
+              <span class="postBookLabel">Read more in Nyema's book</span>
+              <h2 class="postBookTitle" id="postBookHeading<?= $i ?>"><?= esc($book['title']) ?></h2>
+              <p class="postBookBlurb"><?= esc($book['blurb']) ?></p>
+              <a href="/book/<?= esc($book['slug']) ?>" class="btnPrimary">About the book</a>
+            </div>
+          </aside>
+          <?php endforeach; ?>
+
+          <aside class="postAuthor" aria-labelledby="postAuthorHeading">
+            <span class="postBookLabel">About the author</span>
+            <h2 class="postAuthorName" id="postAuthorHeading">Nyema Hermiston</h2>
+            <p class="postAuthorCredentials">RN ND Adv Dip Hom BScHons</p>
+            <p class="postAuthorBio">Registered Nurse, Naturopath and Homeopath with over 30 years of clinical experience, author of four books and President of The Aurum Project.</p>
+            <a href="/about" class="postAuthorLink">More about Nyema</a> &middot; <a href="/books" class="postAuthorLink">Nyema's books</a>
+          </aside>
+
+          <?php if ($relatedPosts): ?>
+          <nav class="postRelated" aria-labelledby="postRelatedHeading">
+            <h2 class="postRelatedHeading" id="postRelatedHeading"><?= esc($relatedHeading) ?></h2>
+            <ul class="postRelatedList">
+              <?php foreach ($relatedPosts as $rp): ?>
+              <li><a href="/blog/<?= esc($rp['slug']) ?>" class="postRelatedLink"><?= esc($rp['title']) ?></a></li>
+              <?php endforeach; ?>
+            </ul>
+          </nav>
+          <?php endif; ?>
 
           <div class="postBackFooter">
             <a href="/blog" class="btnPrimary">
@@ -489,7 +570,7 @@ $ogUrl   = SITE_URL . '/blog/' . $post['slug'];
       <div class="footerGrid">
         <div class="footerBrand">
           <a href="/" aria-label="Nyema Hermiston Home"><span class="footerLogoName">Nyema Hermiston</span></a>
-          <span class="footerLogoTagline">RN ND Adv Dip Hom, BScHons</span>
+          <span class="footerLogoTagline">RN ND Adv Dip Hom BScHons</span>
           <p class="footerTagline">Evidence-based natural health writing for parents and practitioners who want the full picture.</p>
         </div>
         <nav aria-label="Footer navigation">
@@ -541,23 +622,6 @@ $ogUrl   = SITE_URL . '/blog/' . $post['slug'];
   <script src="/assets/js/features.js"></script>
 
   <script>
-    (function() {
-      var raw = <?= json_encode($post['content']) ?>;
-      var el  = document.getElementById('postContent');
-      if (/<[a-z][\s\S]*>/i.test(raw)) {
-        el.innerHTML = DOMPurify.sanitize(raw, {
-          ADD_TAGS:  ['iframe'],
-          ADD_ATTR:  ['target', 'allowfullscreen', 'frameborder', 'allow'],
-          ALLOWED_URI_REGEXP: /^(?:https?|mailto):/i
-        });
-      } else {
-        function esc(s) {
-          return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-        }
-        el.innerHTML = '<p>' + esc(raw).replace(/\n\n+/g,'</p><p>').replace(/\n/g,'<br>') + '</p>';
-      }
-    })();
-
     var postUrl   = <?= json_encode($ogUrl) ?>;
     var postTitle = <?= json_encode($ogTitle) ?>;
 
@@ -611,7 +675,7 @@ $ogUrl   = SITE_URL . '/blog/' . $post['slug'];
       </button>
       <div class="newsletterPopupIcon" aria-hidden="true"><i class="ri-mail-open-line"></i></div>
       <span class="newsletterPopupLabel">Stay Connected</span>
-      <h2 class="newsletterPopupHeadline" id="popupHeadline">Discover Nyema's Latest Research</h2>
+      <p class="newsletterPopupHeadline" id="popupHeadline">Discover Nyema's Latest Research</p>
       <p class="newsletterPopupSubtext">Join the community to receive evidence-based natural health insights directly in their inbox.</p>
       <div class="newsletterPopupBenefits" aria-label="What you receive">
         <span><i class="ri-check-line" aria-hidden="true"></i> Research Insights</span>

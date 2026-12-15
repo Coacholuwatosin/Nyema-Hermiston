@@ -3,21 +3,25 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Blog — Nyema Hermiston</title>
-  <meta name="description" content="Evidence-based natural health articles by Nyema Hermiston — Registered Nurse, Naturopath, and Homeopath. Research, clinical insights, and practical guidance for parents and practitioners.">
+  <title>Autism Risk &amp; Natural Health Articles | Nyema Hermiston</title>
+  <meta name="description" content="Articles on autism risk factors, pregnancy, healthy neurodevelopment and chronic health problems by Nyema Hermiston, RN ND Adv Dip Hom BScHons.">
 
-  <meta property="og:title" content="Blog — Nyema Hermiston">
-  <meta property="og:description" content="Evidence-based natural health articles by Nyema Hermiston.">
-  <meta property="og:image" content="https://nyemahermiston.com.au/assets/images/social%20sharing%20banner.png">
-  <meta property="og:url" content="https://nyemahermiston.com.au/blog.html">
+  <meta property="og:site_name" content="Nyema Hermiston">
+  <meta property="og:locale" content="en_AU">
   <meta property="og:type" content="website">
-
+  <meta property="og:title" content="Autism Risk &amp; Natural Health Articles | Nyema Hermiston">
+  <meta property="og:description" content="Articles on autism risk factors, pregnancy, healthy neurodevelopment and chronic health problems by Nyema Hermiston, RN ND Adv Dip Hom BScHons.">
+  <meta property="og:url" content="https://nyemahermiston.com.au/blog">
+  <meta property="og:image" content="https://nyemahermiston.com.au/assets/images/nyema-hermiston-share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Nyema Hermiston, RN ND Adv Dip Hom BScHons">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Blog — Nyema Hermiston">
-  <meta name="twitter:description" content="Evidence-based natural health articles by Nyema Hermiston.">
-  <meta name="twitter:image" content="https://nyemahermiston.com.au/assets/images/social%20sharing%20banner.png">
+  <meta name="twitter:title" content="Autism Risk &amp; Natural Health Articles | Nyema Hermiston">
+  <meta name="twitter:description" content="Articles on autism risk factors, pregnancy, healthy neurodevelopment and chronic health problems by Nyema Hermiston, RN ND Adv Dip Hom BScHons.">
+  <meta name="twitter:image" content="https://nyemahermiston.com.au/assets/images/nyema-hermiston-share.jpg">
 
-  <link rel="canonical" href="https://nyemahermiston.com.au/blog.html">
+  <link rel="canonical" href="https://nyemahermiston.com.au/blog">
 
   <!-- Favicon -->
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%230D0B2B'/><text x='16' y='23' text-anchor='middle' font-family='serif' font-weight='700' font-size='16' fill='%23C9952A'>NH</text></svg>">
@@ -56,6 +60,16 @@
       pointer-events: none;
     }
     .blogHeroContent { position: relative; z-index: 1; }
+    .blogHeroTopics {
+      display: block;
+      font-family: var(--fontBody);
+      font-size: var(--fontSizeSmall);
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      line-height: 1.6;
+      color: var(--colorSecondary);
+      margin-top: var(--spaceSm);
+    }
     .blogHeroTitle {
       font-family: var(--fontDisplay);
       font-size: clamp(2.8rem, 5vw, 5rem);
@@ -102,7 +116,7 @@
       letter-spacing: 0.14em;
       text-transform: uppercase;
       color: var(--colorTextOnLight);
-      opacity: 0.5;
+      opacity: 0.6;
       flex-shrink: 0;
     }
     .blogCategoryBtn {
@@ -742,7 +756,54 @@
     }
   </style>
 
-  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js" defer></script>
+  <!-- Structured Data -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Blog",
+        "@id": "https://nyemahermiston.com.au/blog#blog",
+        "url": "https://nyemahermiston.com.au/blog",
+        "name": "Autism Risk & Natural Health Articles | Nyema Hermiston",
+        "description": "Articles on autism risk factors, pregnancy, healthy neurodevelopment and chronic health problems by Nyema Hermiston, RN ND Adv Dip Hom BScHons.",
+        "inLanguage": "en-AU",
+        "author": {
+          "@type": "Person",
+          "@id": "https://nyemahermiston.com.au/#person",
+          "name": "Nyema Hermiston",
+          "url": "https://nyemahermiston.com.au/about"
+        },
+        "publisher": {
+          "@id": "https://nyemahermiston.com.au/#person"
+        },
+        "isPartOf": {
+          "@id": "https://nyemahermiston.com.au/#website"
+        }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://nyemahermiston.com.au/blog#breadcrumb",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://nyemahermiston.com.au/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Blog",
+            "item": "https://nyemahermiston.com.au/blog"
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
 </head>
 <body>
 
@@ -767,7 +828,7 @@
         <a href="/" class="navLogo" aria-label="Nyema Hermiston Home">
           <span class="navLogoText">
             <span class="navLogoName">Nyema Hermiston</span>
-            <span class="navLogoTagline">RN ND Adv Dip Hom, BScHons</span>
+            <span class="navLogoTagline">RN ND Adv Dip Hom BScHons</span>
           </span>
         </a>
         <ul class="navLinks" role="list">
@@ -812,7 +873,7 @@
     <section class="blogHero" aria-label="Blog hero">
       <div class="container blogHeroContent" data-aos="fade-up">
         <span class="sectionLabel">Research &amp; Insights</span>
-        <h1 class="blogHeroTitle">The Blog</h1>
+        <h1 class="blogHeroTitle">The Blog<span class="srOnly">: </span><span class="blogHeroTopics">Child Health, Pregnancy Health, Autism Risk Factors, Neurodevelopment, Chronic Health Issues</span></h1>
         <span class="blogHeroRule" aria-hidden="true"></span>
         <p class="blogHeroDesc">
           Evidence-based articles on natural health, neurodevelopment, pregnancy, and parenting — written by a clinician, for parents and practitioners who want the full picture.
@@ -853,7 +914,7 @@
         <!-- Error state — shown if fetch fails -->
         <div class="blogError" id="blogError" hidden>
           <i class="ri-error-warning-line blogErrorIcon" aria-hidden="true"></i>
-          <h3 class="blogErrorTitle">Could Not Load Posts</h3>
+          <p class="blogErrorTitle">Could Not Load Posts</p>
           <p class="blogErrorDesc">
             Please check your internet connection and try again. If the problem continues, contact the site administrator and ensure the Google Sheet is shared publicly.
           </p>
@@ -863,7 +924,7 @@
         <!-- Empty state — shown if sheet has no published posts -->
         <div class="blogEmpty" id="blogEmpty" hidden>
           <i class="ri-article-line blogEmptyIcon" aria-hidden="true"></i>
-          <h3 class="blogEmptyTitle">No Posts Yet</h3>
+          <p class="blogEmptyTitle">No Posts Yet</p>
           <p class="blogEmptyDesc">
             No published posts found. Add a row to the Google Sheet with YES in the Published column to make a post appear here.
           </p>
@@ -894,7 +955,7 @@
           <div class="blogModalAuthorAvatar" aria-hidden="true">NH</div>
           <div class="blogModalAuthorInfo">
             <span class="blogModalAuthorName">Nyema Hermiston</span>
-            <span class="blogModalAuthorCreds">RN ND Adv Dip Hom, BScHons</span>
+            <span class="blogModalAuthorCreds">RN ND Adv Dip Hom BScHons</span>
           </div>
         </div>
         <span class="blogModalRule" aria-hidden="true"></span>
@@ -932,7 +993,7 @@
       <div class="footerGrid">
         <div class="footerBrand">
           <a href="/" aria-label="Nyema Hermiston Home"><span class="footerLogoName">Nyema Hermiston</span></a>
-          <span class="footerLogoTagline">RN ND Adv Dip Hom, BScHons</span>
+          <span class="footerLogoTagline">RN ND Adv Dip Hom BScHons</span>
           <p class="footerTagline">Evidence-based natural health writing for parents and practitioners who want the full picture.</p>
         </div>
         <nav aria-label="Footer navigation">
@@ -994,6 +1055,26 @@
 
     /* ── Fetch posts from Google Sheets JSON API ── */
     function loadBlogPosts() {
+      /* Articles already placed in the page by the server: use them as they are */
+      var preloaded = document.getElementById('blogPostsData');
+      if (preloaded) {
+        allPosts = JSON.parse(preloaded.textContent).map(function(p) {
+          var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(p.date || '');
+          return { title: p.title, date: m ? new Date(+m[1], +m[2] - 1, +m[3]) : null, dateRaw: p.date,
+                   category: p.category, excerpt: p.excerpt, content: p.content, image: p.image };
+        });
+        preloaded.remove();
+        document.getElementById('blogLoading').hidden = true;
+        buildCategoryButtons(allPosts);
+        var cards = document.querySelectorAll('#blogGrid .blogCard');
+        if (cards.length === allPosts.length) {
+          cards.forEach(function(card, i) { wireCard(card, allPosts[i]); });
+        } else {
+          renderPosts(allPosts);
+        }
+        return;
+      }
+
       var grid    = document.getElementById('blogGrid');
       var loading = document.getElementById('blogLoading');
       var error   = document.getElementById('blogError');
@@ -1161,10 +1242,11 @@
         card.setAttribute('role', 'article');
         card.setAttribute('tabindex', '0');
 
+        var cardImg = sizedImage(post.image, 800);
         var imgHtml = post.image
           ? '<div class="blogCardImgHero">' +
-              '<div class="blogCardImgBg" style="background-image:url(\'' + escHtml(post.image) + '\')"></div>' +
-              '<img src="' + escHtml(post.image) + '" alt="" class="blogCardImg" loading="lazy" onerror="blogCardImgFallback(this)">' +
+              '<div class="blogCardImgBg" style="background-image:url(\'' + escHtml(cardImg) + '\')"></div>' +
+              '<img src="' + escHtml(cardImg) + '" data-original="' + escHtml(post.image) + '" alt="' + escHtml(post.title) + '" class="blogCardImg" loading="lazy" onerror="window.blogCardImgFallback &amp;&amp; blogCardImgFallback(this)">' +
             '</div>'
           : '<div class="blogCardImgPlaceholder" aria-hidden="true"><i class="ri-article-line"></i></div>';
 
@@ -1185,21 +1267,27 @@
             '</a>' +
           '</div>';
 
-        card.querySelector('.blogCardReadMore').addEventListener('click', function(e) {
-          e.preventDefault();
-          e.stopPropagation();
-          openModal(post);
-        });
-        card.addEventListener('click', function() { openModal(post); });
-        card.addEventListener('keydown', function(e) {
-          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openModal(post); }
-        });
-
+        wireCard(card, post);
         grid.appendChild(card);
       });
 
       /* Re-init AOS for newly rendered cards */
       if (typeof AOS !== 'undefined') AOS.refresh();
+    }
+
+    /* ── Card behaviour: open the article preview on click or Enter ── */
+    function wireCard(card, post) {
+      card.querySelector('.blogCardReadMore').addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        openModal(post);
+      });
+      card.addEventListener('click', function() { openModal(post); });
+      card.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openModal(post); }
+      });
+      var img = card.querySelector('.blogCardImg');
+      if (img && img.complete && img.naturalWidth === 0) blogCardImgFallback(img);
     }
 
     /* ── Modal ── */
@@ -1212,10 +1300,11 @@
       var content = document.getElementById('blogModalContent');
       var card    = document.getElementById('blogModalCard');
 
+      var modalImg = sizedImage(post.image, 1200);
       imgWrap.innerHTML = post.image
         ? '<div class="blogModalImgHero">' +
-            '<div class="blogModalImgBg" style="background-image:url(\'' + escHtml(post.image) + '\')"></div>' +
-            '<img src="' + escHtml(post.image) + '" alt="" class="blogModalImg" loading="lazy">' +
+            '<div class="blogModalImgBg" style="background-image:url(\'' + escHtml(modalImg) + '\')"></div>' +
+            '<img src="' + escHtml(modalImg) + '" alt="" class="blogModalImg" loading="lazy">' +
           '</div>'
         : '<div class="blogModalImgPlaceholder" aria-hidden="true"><i class="ri-article-line"></i></div>';
 
@@ -1235,6 +1324,10 @@
           ADD_TAGS: ['iframe'],
           ADD_ATTR: ['target', 'allowfullscreen', 'frameborder', 'allow'],
           ALLOWED_URI_REGEXP: /^(?:https?|mailto):/i
+        });
+        content.querySelectorAll('img[src]').forEach(function (img) {
+          img.src = sizedImage(img.getAttribute('src'), 1200);
+          img.loading = 'lazy';
         });
       } else {
         /* Plain text — convert line breaks to paragraphs */
@@ -1334,7 +1427,23 @@
         .replace(/"/g, '&quot;');
     }
 
+    /* Article photos at a sensible size, served from this website (see image.php) */
+    function sizedImage(src, width) {
+      src = (src || '').trim();
+      if (!/^https:\/\//i.test(src)) return src;
+      return '/image.php?src=' + encodeURIComponent(src) + '&w=' + width;
+    }
+
     function blogCardImgFallback(imgEl) {
+      /* Try the original address once before giving up on the photo */
+      var original = imgEl.getAttribute('data-original');
+      if (original && !imgEl.getAttribute('data-retried')) {
+        imgEl.setAttribute('data-retried', '1');
+        var bg = imgEl.parentNode && imgEl.parentNode.querySelector('.blogCardImgBg');
+        if (bg) bg.style.backgroundImage = "url('" + original.replace(/'/g, '%27') + "')";
+        imgEl.src = original;
+        return;
+      }
       var placeholder = document.createElement('div');
       placeholder.className = 'blogCardImgPlaceholder';
       placeholder.setAttribute('aria-hidden', 'true');
@@ -1346,6 +1455,13 @@
 
     /* ── Kick off on page load ── */
     document.addEventListener('DOMContentLoaded', loadBlogPosts);
+
+    /* A card photo that failed before this script was ready gets the same retry */
+    document.addEventListener('DOMContentLoaded', function () {
+      document.querySelectorAll('.blogCardImg').forEach(function (img) {
+        if (img.complete && img.naturalWidth === 0) blogCardImgFallback(img);
+      });
+    });
   </script>
 
   <!-- Cookie Consent Banner -->
@@ -1370,7 +1486,7 @@
       </button>
       <div class="newsletterPopupIcon" aria-hidden="true"><i class="ri-mail-open-line"></i></div>
       <span class="newsletterPopupLabel">Stay Connected</span>
-      <h2 class="newsletterPopupHeadline" id="popupHeadline">Discover Nyema's Latest Research</h2>
+      <p class="newsletterPopupHeadline" id="popupHeadline">Discover Nyema's Latest Research</p>
       <p class="newsletterPopupSubtext">Join the community to receive evidence-based natural health insights directly in their inbox.</p>
       <div class="newsletterPopupBenefits" aria-label="What you receive">
         <span><i class="ri-check-line" aria-hidden="true"></i> Research Insights</span>

@@ -1,7 +1,9 @@
 <?php
 require __DIR__ . '/private/config.php';
+// The sheet can take up to 30 seconds to answer; allow enough time to pass its answer back
+@set_time_limit(90);
 
-session_start();
+require __DIR__ . '/adminSession.php';
 
 header('Content-Type: application/json');
 header('X-Content-Type-Options: nosniff');
@@ -36,7 +38,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         CURLOPT_TIMEOUT        => 30,
     ]);
     $response = curl_exec($ch);
-    curl_close($ch);
     echo $response !== false ? $response : json_encode(['status' => 'error', 'message' => 'Could not reach sheet.']);
 
 } else {

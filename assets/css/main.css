@@ -367,7 +367,7 @@ body.hasCursor .btnDark {
 .booksPageHero .sectionLabel,
 .aboutTimelineSection .sectionLabel {
   color: var(--colorSecondary);
-  background: rgba(255, 236, 150, 0.10);
+  background: rgba(30, 33, 80, 0.20); /* a touch darker so the gold text stays readable */
 }
 
 /* Underline decoration on blue backgrounds — gold gradient */

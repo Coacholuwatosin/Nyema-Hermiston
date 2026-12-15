@@ -1,14 +1,13 @@
 <?php
 require __DIR__ . '/private/config.php';
 
-session_start();
-ini_set('session.cookie_httponly', 1);
-ini_set('session.cookie_samesite', 'Strict');
-ini_set('session.gc_maxlifetime', SESSION_TIMEOUT);
+require __DIR__ . '/adminSession.php';
 
 header('Content-Type: application/json');
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
+// Replies must stay clean JSON: server warnings go to the log, never into the reply
+ini_set('display_errors', '0');
 
 define('OWNER_EMAIL', 'nyema@karunahealthcare.com.au');
 define('SITE_URL',    'https://nyemahermiston.com.au');
@@ -44,6 +43,43 @@ function initUsers($file) {
 }
 initUsers($USERS_FILE);
 
+// ── Stored lists ──────────────────────────────────────────────────────────────
+function readList($file) {
+    if (!file_exists($file)) return [];
+    $d = json_decode(file_get_contents($file), true);
+    return is_array($d) ? $d : [];
+}
+
+// ── Device code ───────────────────────────────────────────────────────────────
+// Each browser keeps a device code so an approved computer stays approved when its
+// internet address changes. The server keeps it in a long-lasting cookie, because
+// Safari clears codes that pages store themselves after about a week without a visit.
+// A code sent by the page is still accepted, so browsers approved earlier keep working.
+function currentDeviceToken() {
+    $valid = fn($t) => is_string($t) && preg_match('/^[a-f0-9]{32,64}$/', $t);
+    $token = $_COOKIE['nh_device'] ?? '';
+    if (!$valid($token)) $token = trim($_POST['device_token'] ?? $_GET['device_token'] ?? '');
+    if (!$valid($token)) $token = bin2hex(random_bytes(24));
+    setcookie('nh_device', $token, [
+        'expires'  => time() + 31536000,
+        'path'     => '/',
+        'secure'   => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    return $token;
+}
+
+function rememberDevice($deviceToken, $expires) {
+    $dtf  = __DIR__ . '/private/device_tokens.json';
+    $list = readList($dtf);
+    $old  = $list[$deviceToken]['expires'] ?? null;
+    if ($old === 0) return;
+    if ($expires !== 0 && $old !== null && $old >= $expires) return;
+    $list[$deviceToken] = ['expires' => $expires];
+    file_put_contents($dtf, json_encode($list), LOCK_EX);
+}
+
 // ── IP status ─────────────────────────────────────────────────────────────────
 function ipStatus($ip, $deviceToken = '') {
     $wl  = __DIR__ . '/private/whitelist.json';
@@ -51,23 +87,23 @@ function ipStatus($ip, $deviceToken = '') {
     $tok = __DIR__ . '/private/pending_tokens.json';
     $dtf = __DIR__ . '/private/device_tokens.json';
 
-    $whitelist = file_exists($wl) ? json_decode(file_get_contents($wl), true) : [];
+    $whitelist = readList($wl);
     if (in_array($ip, $whitelist)) return 'allowed';
 
-    $tmpAccess = file_exists($tmp) ? json_decode(file_get_contents($tmp), true) : [];
+    $tmpAccess = readList($tmp);
     if (isset($tmpAccess[$ip]) && $tmpAccess[$ip] > time()) return 'allowed';
 
     if ($deviceToken) {
-        $deviceTokens = file_exists($dtf) ? json_decode(file_get_contents($dtf), true) : [];
+        $deviceTokens = readList($dtf);
         if (isset($deviceTokens[$deviceToken])) {
             $dt = $deviceTokens[$deviceToken];
             if ($dt['expires'] === 0 || $dt['expires'] > time()) return 'allowed';
         }
     }
 
-    $tokens = file_exists($tok) ? json_decode(file_get_contents($tok), true) : [];
+    $tokens = readList($tok);
     foreach ($tokens as $data) {
-        if ($data['ip'] === $ip && $data['expires'] > time()) {
+        if (($data['ip'] ?? '') === $ip && $data['expires'] > time()) {
             if ($data['status'] === 'pending')  return 'pending';
             if ($data['status'] === 'denied')   return 'denied';
             if (in_array($data['status'], ['approved_once', 'approved_forever'])) return 'allowed';
@@ -99,7 +135,7 @@ function requireAdmin() {
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'login') {
 
     $ip          = $_SERVER['REMOTE_ADDR'];
-    $deviceToken = trim($_POST['device_token'] ?? $_GET['device_token'] ?? '');
+    $deviceToken = currentDeviceToken();
     if (!in_array(ipStatus($ip, $deviceToken), ['allowed'])) {
         http_response_code(403);
         echo json_encode(['status' => 'error', 'message' => 'Access not authorised.']);
@@ -131,6 +167,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'login') {
         $_SESSION['admin_username'] = $user['username'];
         $_SESSION['admin_name']     = $user['name'];
         $_SESSION['admin_role']     = $user['role'];
+        // A successful sign-in keeps this browser approved: permanently for the site owner's
+        // admin accounts, for another 30 days for editors
+        rememberDevice($deviceToken, $user['role'] === 'admin' ? 0 : time() + 2592000);
         echo json_encode([
             'status'   => 'success',
             'username' => $user['username'],
@@ -175,20 +214,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'login') {
 // ── IP status check ───────────────────────────────────────────────────────────
 } elseif ($action === 'check_ip') {
 
-    $deviceToken = trim($_GET['device_token'] ?? '');
-    echo json_encode(['status' => ipStatus($_SERVER['REMOTE_ADDR'], $deviceToken)]);
+    echo json_encode(['status' => ipStatus($_SERVER['REMOTE_ADDR'], currentDeviceToken())]);
 
 // ── Request access ────────────────────────────────────────────────────────────
 } elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'request_access') {
 
     $ip          = $_SERVER['REMOTE_ADDR'];
     $name        = trim($_POST['name'] ?? '');
-    $deviceToken = trim($_POST['device_token'] ?? '');
+    $name        = mb_substr($name, 0, 100);
+    $deviceToken = currentDeviceToken();
     $tokFile     = __DIR__ . '/private/pending_tokens.json';
-    $tokens      = file_exists($tokFile) ? json_decode(file_get_contents($tokFile), true) : [];
+    $tokens      = readList($tokFile);
+
+    $now = ipStatus($ip, $deviceToken);
+    if ($now === 'allowed') { echo json_encode(['status' => 'allowed']); exit; }
+
+    // Drop requests that have expired, so the list does not grow forever
+    $tokens = array_filter($tokens, fn($d) => is_array($d) && ($d['expires'] ?? 0) > time());
 
     foreach ($tokens as $data) {
-        if ($data['ip'] === $ip && $data['status'] === 'pending' && $data['expires'] > time()) {
+        if (($data['ip'] ?? '') === $ip && ($data['status'] ?? '') === 'pending') {
             echo json_encode(['status' => 'already_pending']);
             exit;
         }
@@ -197,7 +242,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'login') {
     $token   = bin2hex(random_bytes(32));
     $expires = time() + 86400;
     $tokens[$token] = ['ip' => $ip, 'name' => $name, 'device_token' => $deviceToken, 'created' => time(), 'expires' => $expires, 'status' => 'pending'];
-    file_put_contents($tokFile, json_encode($tokens), LOCK_EX);
+    if (file_put_contents($tokFile, json_encode($tokens), LOCK_EX) === false) {
+        http_response_code(500);
+        echo json_encode(['status' => 'error', 'message' => 'The request could not be saved on the server.']);
+        exit;
+    }
 
     $time     = gmdate('d M Y, H:i') . ' UTC';
     $nameRow  = $name ? "<tr><td style='padding:4px 16px 4px 0;color:#888'>From</td><td><strong>" . htmlspecialchars($name) . "</strong></td></tr>" : '';
@@ -222,7 +271,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'login') {
 </body></html>";
 
     $headers = "MIME-Version: 1.0\r\nContent-Type: text/html; charset=UTF-8\r\nFrom: noreply@nyemahermiston.com.au\r\n";
-    mail(OWNER_EMAIL, $subject, $body, $headers);
+    if (!mail(OWNER_EMAIL, $subject, $body, $headers)) {
+        // Keep the request open so it can still be approved from the server, but say the email failed
+        echo json_encode(['status' => 'mail_failed']);
+        exit;
+    }
     echo json_encode(['status' => 'pending']);
 
 // ── List approved IPs (admin only) ────────────────────────────────────────────
