@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Blog Admin — Nyema Hermiston</title>
   <meta name="robots" content="noindex, nofollow">
 
@@ -954,6 +954,141 @@
     .ipDesc { color: var(--ink); }
     .ipSpinner { border-color: var(--blueTint); border-top-color: var(--primary); }
     .ipDeniedIcon { color: #c0392b; }
+
+    /* ══ EASY USE ON PHONE AND COMPUTER — December 2026 ══════════════ */
+    .navShort { display: none; }
+    .navMoreBtn, .mobileTop, .moreSheet { display: none; }
+
+    /* Editor section headings: numbered steps in plain words */
+    .stepLabel {
+      display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem 0.7rem;
+      font-size: 1rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink);
+      padding-bottom: 0.9rem; margin-bottom: 1.25rem; border-bottom: 1px solid var(--rule);
+    }
+    .stepNum {
+      width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+      display: inline-grid; place-items: center;
+      background: var(--blueTint); color: var(--primary); font-size: 0.85rem; font-weight: 700;
+    }
+    .stepHint { flex-basis: 100%; padding-left: calc(28px + 0.7rem); font-size: 0.82rem; font-weight: 400; color: var(--inkSoft); }
+    .adminCard + .adminCard { margin-top: 1.25rem; }
+    .adminCard .stepLabel:not(:first-child) { margin-top: 2rem; }
+    .fieldLabel { font-size: 0.875rem; color: var(--ink); }
+    .fieldInput, .fieldTextarea, .fieldSelect { border-radius: 10px; }
+
+    /* Editor buttons: always in reach at the bottom of the screen */
+    .editorActions {
+      position: sticky; bottom: 1rem; z-index: 40;
+      margin-top: 1.25rem; padding: 0.75rem 0.9rem;
+      background: rgba(255,255,255,0.96); border: 1px solid var(--rule); border-radius: 14px;
+      box-shadow: 0 12px 32px -10px rgba(35,40,79,0.22);
+    }
+    .btnDraft, .btnPublish, .btnPreview {
+      font-size: 0.9rem; letter-spacing: 0; text-transform: none; border-radius: 10px;
+      padding: 0.75rem 1.2rem; min-height: 46px; justify-content: center;
+    }
+    .btnPublish { padding: 0.75rem 1.5rem; box-shadow: none; }
+    .btnPublish:hover { transform: none; box-shadow: none; }
+    .btnPreview { color: var(--primary); background: #fff; border: 1.5px solid var(--rule); }
+    .btnPreview:hover { background: var(--wash); }
+    .btnDraft { border: 1.5px solid transparent; background: var(--blueTint); }
+    .btnReset { font-size: 0.82rem; opacity: 0.75; }
+
+    @media (max-width: 900px) {
+      /* Phone header */
+      .mobileTop {
+        display: flex; align-items: center; gap: 0.7rem;
+        padding: calc(0.75rem + env(safe-area-inset-top)) 1rem 0.75rem;
+        background: var(--primary); color: #fff; position: sticky; top: 0; z-index: 90;
+      }
+      .mobileTop .adminBarMonogram { width: 34px; height: 34px; font-size: 0.9rem; }
+      .mobileTop { width: 100%; align-self: stretch; }
+      .adminMain { align-self: stretch; }
+      .ipListRow { flex-wrap: wrap; gap: 0.5rem; }
+      .ipListRow > div:first-child { min-width: 0; flex: 1 1 100%; }
+      .ipListRow span, .ipAddress { word-break: break-all; }
+      .mobileTopText { display: flex; flex-direction: column; line-height: 1.2; }
+      .mobileTopText strong { font-size: 0.95rem; font-weight: 600; }
+      .mobileTopText span { font-size: 0.72rem; color: var(--gold); }
+
+      /* Bottom menu, like a phone app */
+      .adminBar {
+        position: fixed; top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-width: none; height: auto;
+        flex-direction: row; padding: 0.35rem 0.4rem calc(0.35rem + env(safe-area-inset-bottom));
+        background: #fff; border-top: 1px solid var(--rule); box-shadow: 0 -6px 24px rgba(35,40,79,0.08);
+        overflow: visible; z-index: 100; gap: 0;
+      }
+      .adminBarBrand, .adminNavLabel, #btnManageUsers, #btnAccessList, #logoutBtn { display: none !important; }
+      .adminBarRight { flex-direction: row; flex: 1; justify-content: space-around; gap: 0; }
+      .adminBarBtn, .navMoreBtn {
+        display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem;
+        min-height: 54px; padding: 0.3rem 0.2rem; border-radius: 12px; width: auto;
+        color: #6b7090; background: none; font-size: 0.7rem; font-weight: 600; box-shadow: none;
+      }
+      .adminBarBtn i { font-size: 1.35rem; opacity: 1; }
+      .adminBarBtn:hover { background: none; color: var(--primary); }
+      .adminBarBtn.adminNavActive { color: var(--primary); background: var(--blueTint); box-shadow: none; }
+      .adminBarBtn.adminNavActive i { color: var(--primary); }
+      .navFull { display: none; }
+      .navShort { display: inline; }
+      #logoutBtn { margin-top: 0; }
+
+      .adminMain { padding: 1.5rem 1rem calc(6rem + env(safe-area-inset-bottom)); }
+      .deskHead { margin-bottom: 2rem; }
+      .btnWrite { width: 100%; justify-content: center; min-height: 50px; font-size: 1rem; }
+      .sectionLinks { gap: 1.5rem; }
+      .textBtn { padding: 0.5rem 0; }
+
+      /* "More" sheet */
+      .moreSheet:not([hidden]) { display: flex; position: fixed; inset: 0; z-index: 200; background: rgba(35,40,79,0.35); align-items: flex-end; }
+      .moreSheetPanel {
+        width: 100%; background: #fff; border-radius: 20px 20px 0 0;
+        padding: 0.6rem 1rem calc(1rem + env(safe-area-inset-bottom));
+        animation: sheetUp 0.2s ease-out;
+      }
+      @keyframes sheetUp { from { transform: translateY(100%); } to { transform: none; } }
+      .moreSheetHandle { width: 40px; height: 4px; border-radius: 2px; background: #d9dbe7; margin: 0 auto 0.75rem; }
+      .moreItem {
+        display: flex; align-items: center; gap: 0.9rem; width: 100%; min-height: 54px; padding: 0 0.75rem;
+        border: 0; background: none; border-radius: 12px; text-decoration: none; text-align: left;
+        font-family: 'DM Sans', sans-serif; font-size: 1rem; color: var(--ink); cursor: pointer;
+      }
+      .moreItem i { font-size: 1.25rem; color: var(--primary); }
+      .moreItem:active { background: var(--wash); }
+      .moreItem.isDanger, .moreItem.isDanger i { color: #b42318; }
+      .moreItem[hidden] { display: none; }
+      .moreClose { width: 100%; min-height: 50px; margin-top: 0.5rem; border: 0; border-radius: 12px; background: var(--blueTint); color: var(--primary); font-family: 'DM Sans', sans-serif; font-size: 1rem; font-weight: 600; }
+
+      /* While writing: the menu steps aside and the Save / Preview / Publish bar takes its place */
+      body.isEditing .adminBar { display: none; }
+      body.isEditing .adminMain { padding-bottom: calc(7rem + env(safe-area-inset-bottom)); }
+      .editorActions {
+        position: fixed; left: 0; right: 0; bottom: 0; margin: 0; border-radius: 0; border: 0; border-top: 1px solid var(--rule);
+        padding: 0.6rem 0.75rem calc(0.6rem + env(safe-area-inset-bottom));
+        flex-direction: row !important; align-items: center !important; flex-wrap: nowrap; gap: 0.5rem;
+        background: #fff; box-shadow: 0 -6px 24px rgba(35,40,79,0.10);
+      }
+      .editorActionsLeft { flex: none; }
+      .editorActionsRight { flex: 1; flex-direction: row !important; gap: 0.5rem; }
+      .btnReset { width: 46px; height: 46px; justify-content: center; border-radius: 10px; background: #fdf0ef; opacity: 1; font-size: 1.1rem; }
+      .btnDraft, .btnPreview, .btnPublish { flex: 1; padding: 0.7rem 0.4rem; min-height: 48px; font-size: 0.9rem; }
+      .btnPublish { flex: 1.3; }
+
+      /* Writing area: comfortable on a phone */
+      .editorHeader { flex-wrap: wrap; gap: 0.75rem; }
+      .editorSub { white-space: normal; }
+      .adminCard { padding: 1.25rem 1rem; border-radius: 14px; }
+      .ql-toolbar.ql-snow { position: sticky; top: var(--mobileTopH, 58px); z-index: 5; background: #fff; border-radius: 0; }
+      .quillWrap, .adminCard:has(.quillWrap) { overflow: visible !important; }
+      .ql-toolbar.ql-snow { box-shadow: 0 6px 10px -8px rgba(35,40,79,0.25); }
+      .ql-editor { min-height: 320px; max-height: none; padding: 1rem !important; }
+      .editorHelpers { flex-wrap: wrap; }
+      .stepHint { padding-left: 0; }
+    }
+    @media (max-width: 900px) {
+      /* Bigger text in boxes so phones do not zoom in while typing */
+      input, select, textarea, .fieldInput, .searchInput, .filterSelect { font-size: 16px !important; }
+    }
   </style>
 </head>
 <body>
@@ -1020,29 +1155,50 @@
       <div class="adminBarRight">
         <div class="adminNavLabel">Menu</div>
         <button class="adminBarBtn adminNavActive" id="navDashboard">
-          <i class="ri-dashboard-3-line"></i> Dashboard
+          <i class="ri-dashboard-3-line"></i> <span class="navFull">Dashboard</span><span class="navShort">Home</span>
         </button>
         <button class="adminBarBtn" id="navNewPost">
-          <i class="ri-quill-pen-line"></i> Write a Post
+          <i class="ri-quill-pen-line"></i> <span class="navFull">Write a Post</span><span class="navShort">Write</span>
         </button>
         <a class="adminBarBtn" href="https://analytics.google.com/" target="_blank" rel="noopener">
-          <i class="ri-line-chart-line"></i> Google Analytics
+          <i class="ri-line-chart-line"></i> <span class="navFull">Google Analytics</span><span class="navShort">Visitors</span>
         </a>
         <button class="adminBarBtn" id="btnViewSite" onclick="window.open('blog.html','_blank')">
-          <i class="ri-external-link-line"></i> View Blog
+          <i class="ri-external-link-line"></i> <span class="navFull">View Blog</span><span class="navShort">Blog</span>
         </button>
         <div class="adminNavLabel">Settings</div>
         <button class="adminBarBtn" id="btnManageUsers" style="display:none">
-          <i class="ri-team-line"></i> Users
+          <i class="ri-team-line"></i> <span class="navFull">Users</span><span class="navShort">Users</span>
         </button>
         <button class="adminBarBtn" id="btnAccessList">
-          <i class="ri-shield-check-line"></i> Access List
+          <i class="ri-shield-check-line"></i> <span class="navFull">Access List</span><span class="navShort">Access</span>
+        </button>
+        <button class="adminBarBtn navMoreBtn" id="navMore" type="button" aria-haspopup="dialog" aria-controls="moreSheet">
+          <i class="ri-menu-line"></i> <span class="navFull">More</span><span class="navShort">More</span>
         </button>
         <button class="adminBarBtn" id="logoutBtn">
-          <i class="ri-logout-box-line"></i> Log Out
+          <i class="ri-logout-box-line"></i> <span class="navFull">Log Out</span><span class="navShort">Log out</span>
         </button>
       </div>
     </header>
+
+    <!-- Phone header -->
+    <div class="mobileTop">
+      <div class="adminBarMonogram">NH</div>
+      <div class="mobileTopText"><strong>Nyema Hermiston</strong><span>Website editor</span></div>
+    </div>
+
+    <!-- Phone: extra menu choices -->
+    <div class="moreSheet" id="moreSheet" role="dialog" aria-modal="true" aria-label="More choices" hidden>
+      <div class="moreSheetPanel">
+        <div class="moreSheetHandle" aria-hidden="true"></div>
+        <button type="button" class="moreItem" data-forward="btnManageUsers"><i class="ri-team-line"></i> Users</button>
+        <button type="button" class="moreItem" data-forward="btnAccessList"><i class="ri-shield-check-line"></i> Access list</button>
+        <a class="moreItem" href="https://analytics.google.com/" target="_blank" rel="noopener"><i class="ri-line-chart-line"></i> Open Google Analytics</a>
+        <button type="button" class="moreItem isDanger" data-forward="logoutBtn"><i class="ri-logout-box-line"></i> Log out</button>
+        <button type="button" class="moreClose" id="moreClose">Close</button>
+      </div>
+    </div>
 
     <!-- Main -->
     <main class="adminMain">
@@ -1156,7 +1312,7 @@
 
         <!-- Post Details -->
         <div class="adminCard">
-          <div class="adminCardLabel">Post Details</div>
+          <div class="adminCardLabel stepLabel"><span class="stepNum">1</span> Title, category and cover photo</div>
 
           <div class="fieldGroup" style="margin-bottom:1rem;">
             <div class="field">
@@ -1214,7 +1370,7 @@
 
         <!-- Content Editor -->
         <div class="adminCard">
-          <div class="adminCardLabel">Post Content — use the toolbar to format headings, bold, bullet points, links and more</div>
+          <div class="adminCardLabel stepLabel"><span class="stepNum">2</span> Write your article <span class="stepHint">Use the toolbar for headings, bold, lists, links and pictures</span></div>
           <div class="quillWrap"><div id="quillEditor"></div></div>
           <div class="editorHelpers">
             <button type="button" class="helperBtn" id="btnInsertCtaBtn">
@@ -1228,10 +1384,10 @@
 
         <!-- Related books and Google settings -->
         <div class="adminCard">
-          <div class="adminCardLabel">Related Book(s) — shown in a box at the end of the article</div>
+          <div class="adminCardLabel stepLabel"><span class="stepNum">3</span> Related book(s) <span class="stepHint">Shown in a box at the end of the article, so readers can buy it</span></div>
           <div class="bookPicker" id="bookPicker"></div>
 
-          <div class="adminCardLabel">How this article appears in Google <span class="optional">(optional)</span></div>
+          <div class="adminCardLabel stepLabel"><span class="stepNum">4</span> How it appears in Google <span class="stepHint">Optional</span></div>
           <p class="fieldHintLine">Leave these empty to use the post title and excerpt.</p>
           <div class="field">
             <label class="fieldLabel" for="postSeoTitle">Title in Google</label>
@@ -1260,12 +1416,12 @@
         <!-- Action Bar -->
         <div class="editorActions">
           <div class="editorActionsLeft">
-            <button class="btnReset" id="btnReset"><i class="ri-delete-bin-line"></i> Clear fields</button>
+            <button class="btnReset" id="btnReset" aria-label="Clear fields"><i class="ri-delete-bin-line"></i> <span class="navFull">Clear fields</span></button>
           </div>
           <div class="editorActionsRight">
-            <button class="btnDraft"   id="btnDraft"><i class="ri-save-line"></i> Save as Draft</button>
-            <button class="btnPreview" id="btnPreview" type="button"><i class="ri-eye-line"></i> Preview</button>
-            <button class="btnPublish" id="btnPublish"><i class="ri-global-line"></i> Publish to Website</button>
+            <button class="btnDraft"   id="btnDraft"><i class="ri-save-line"></i> <span class="navFull">Save as draft</span><span class="navShort">Save</span></button>
+            <button class="btnPreview" id="btnPreview" type="button"><i class="ri-eye-line"></i> <span class="navFull">Preview</span><span class="navShort">Preview</span></button>
+            <button class="btnPublish" id="btnPublish"><i class="ri-send-plane-fill"></i> <span class="navFull">Publish to website</span><span class="navShort">Publish</span></button>
           </div>
         </div>
 
@@ -1554,11 +1710,29 @@
       if (document.getElementById('viewEditor').classList.contains('active')) document.getElementById('btnBack').click();
       if (document.getElementById('viewList').classList.contains('active')) { setActiveNav('navDashboard'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
     });
+    // Phone: "More" choices
+    const moreSheet = document.getElementById('moreSheet');
+    const closeMore = () => { moreSheet.hidden = true; document.getElementById('navMore').focus(); };
+    document.getElementById('navMore').addEventListener('click', () => {
+      moreSheet.querySelector('[data-forward="btnManageUsers"]').hidden = document.getElementById('btnManageUsers').style.display === 'none';
+      moreSheet.hidden = false;
+      moreSheet.querySelector('.moreItem:not([hidden])').focus();
+    });
+    document.getElementById('moreClose').addEventListener('click', closeMore);
+    moreSheet.addEventListener('click', e => {
+      if (e.target === moreSheet) return closeMore();
+      const f = e.target.closest('[data-forward]');
+      if (f) { moreSheet.hidden = true; document.getElementById(f.dataset.forward).click(); }
+      else if (e.target.closest('a.moreItem')) moreSheet.hidden = true;
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !moreSheet.hidden) closeMore(); });
+
     document.getElementById('navNewPost').addEventListener('click', () => {
       document.getElementById('btnNewPost').click();
     });
     // Keep the menu highlight in step with whichever view is showing
     new MutationObserver(() => {
+      document.body.classList.toggle('isEditing', document.getElementById('viewEditor').classList.contains('active'));
       setActiveNav(document.getElementById('viewEditor').classList.contains('active') && !editingId ? 'navNewPost'
         : document.getElementById('viewList').classList.contains('active') ? 'navDashboard' : '');
     }).observe(document.getElementById('viewEditor'), { attributes: true, attributeFilter: ['class'] });
