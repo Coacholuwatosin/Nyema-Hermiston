@@ -158,6 +158,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'login') {
     global $USERS_FILE;
     $users = loadUsers($USERS_FILE);
     $user  = $users[$username] ?? null;
+    // Also accept an email address or a full name typed in the username box
+    if (!$user) {
+        $first = preg_split('/[\s@.]+/', $username)[0] ?? '';
+        if ($first !== '' && isset($users[$first])) $user = $users[$first];
+        if (!$user) {
+            foreach ($users as $u) {
+                if (strtolower(trim($u['name'] ?? '')) === $username) { $user = $u; break; }
+            }
+        }
+    }
 
     if ($user && ($user['active'] ?? true) && password_verify($pw, $user['hash'])) {
         unset($_SESSION['login_attempts'], $_SESSION['login_lock_until']);
